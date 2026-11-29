@@ -1,7 +1,7 @@
 /*!
  * @name 音乐源
- * @description 由 pdone/lx-music-source 20 个音源按后端去重合并，仅含协议已明确的后端
- * @version 1.0.1
+ * @description 由 pdone/lx-music-source 19 个音源按后端去重合并，仅含协议已明确的后端
+ * @version 1.0.3
  * @author jiaru1（合并整理）
  * @repository https://github.com/pdone/lx-music-source（上游）
  * @preserve
@@ -16,8 +16,13 @@
  * - HYW / Huibq / 溯音 QQ / 317ak / 残像的密钥均为上游公开共享密钥，失效可自行替换，
  *   详见各后端注释与 BUILD_NOTES.md。
  * - 星海聚合的令牌由服务端签发（先调 /lx/api/token.php 取 token），本地自签写法已失效。
+ * - 星海聚合主域名 2026-11-30 起为 yy1.zddyr.top（上游星海 v3.2.20），原 yy.zddyr.top
+ *   降为备用：令牌与取链请求在主域名网络失败或 5xx 时自动回退到备用域名重试一次。
  * - 音质归一化：flac24bit 与 24bit 统一写 flac24bit；某后端不支持某音质时
  *   该后端跳过该音质，不硬传、不降级透传。
+ * - 2026-11-22 上游下架 lx 独家音源（其 v5–v7 在具备 Node require 的宿主中
+ *   会请求 child_process 并执行 shutdown 强制关机，见上游 issue #16）；
+ *   合并版从未纳入 lx 后端，后端与播放逻辑不受影响。
  */
 
 'use strict'
@@ -118,6 +123,21 @@ const httpFetch = (url, options = {}) => new Promise((resolve, reject) => {
     })
   })
 })
+
+// 上游 requestWithFallback（xinghai v3.2.20）的等价写法：主 URL 网络失败
+// （httpFetch 抛错）或响应 5xx 时，对备用 URL 重试一次；其他状态码直接返回主 URL 的响应。
+const httpFetchWithFallback = async (primaryUrl, fallbackUrl, options) => {
+  try {
+    const res = await httpFetch(primaryUrl, options)
+    if (fallbackUrl && res.statusCode !== undefined && res.statusCode >= 500) {
+      return httpFetch(fallbackUrl, options)
+    }
+    return res
+  } catch (e) {
+    if (!fallbackUrl) throw e
+    return httpFetch(fallbackUrl, options)
+  }
+}
 
 const httpGetJson = async (url, headers) => {
   const res = await httpFetch(url, { method: 'GET', headers })
@@ -295,8 +315,10 @@ const parseMessageSongInfo = (message) => {
 // ---------- 星海聚合服务器令牌 ----------
 
 // xinghai v3.2.18（xinghai/latest.js L188-260）：令牌只能由服务器签发，
-// GET https://yy.zddyr.top/lx/api/token.php?device_id={deviceId} → data.token；
+// GET https://yy1.zddyr.top/lx/api/token.php?device_id={deviceId} → data.token；
 // 本地自签 base64 令牌自 2026-11 起服务端一律按 403 处理，旧写法已失效。
+// v3.2.20 起主域名改为 yy1.zddyr.top（避开部分地区 DNS 拦截），原 yy.zddyr.top
+// 为备用；令牌请求本身也走主备回退（上游 fetchServerToken 用 requestWithFallback）。
 // token 有效期 5 分钟，本地 4 分钟换新；响应体 auth.tk_mismatch /
 // device_id 'untrusted-token' / tk_error 时刷新一次重试。拿不到令牌不发请求。
 // deviceId 生成方式与旧版相同（xinghai/latest.js L171）。
@@ -312,14 +334,18 @@ const getXinghaiDeviceId = () => {
   return xinghaiDeviceId
 }
 const fetchXinghaiServerToken = async () => {
-  const url = 'https://yy.zddyr.top/lx/api/token.php?device_id=' + encodeURIComponent(getXinghaiDeviceId())
-  try {
-    const res = await httpFetch(url, {
-      method: 'GET',
-      headers: { 'User-Agent': 'lx-music', 'X-Client': 'YYMusicSource/v1.0.0 (Android)' },
-    })
+  const deviceId = encodeURIComponent(getXinghaiDeviceId())
+  const headers = { 'User-Agent': 'lx-music', 'X-Client': 'YYMusicSource/v1.0.0 (Android)' }
+  const takeToken = (res) => {
     const tk = res.body && res.body.data && res.body.data.token
     return typeof tk === 'string' ? tk : ''
+  }
+  try {
+    const res = await httpFetchWithFallback(
+      'https://yy1.zddyr.top/lx/api/token.php?device_id=' + deviceId,
+      'https://yy.zddyr.top/lx/api/token.php?device_id=' + deviceId,
+      { method: 'GET', headers })
+    return takeToken(res)
   } catch (e) {
     return ''
   }
@@ -434,19 +460,21 @@ const makeHaitangResolve = (host) => async (source, musicInfo, quality) => {
 const haitangResolveUrl = makeHaitangResolve('musicserver.haitangw.cc')
 const haitangResolveQtUrl = makeHaitangResolve('qt.haitangw.net')
 
-// ---------- 后端：星海聚合（yy.zddyr.top 主 / zrcdy.dpdns.org 备） ----------
+// ---------- 后端：星海聚合（yy1.zddyr.top 主 / yy.zddyr.top 备 / zrcdy.dpdns.org 备） ----------
 
-// xinghai/latest.js：URL_CONFIG L36-53（主 yy.zddyr.top、备 zrcdy.dpdns.org、路径 /lx/api/）、
-// SOURCE_MAP L72（tx→qq、mg→migu，kw/kg/qs 原值，wy 传 wy）、getUrlFromBackend L749-806
-// （kg 附 songmid/albumId/mainHash，其余附 name/singer/songmid/interval/albumName/quality；
+// xinghai v3.2.20：URL_CONFIG（主 yy1.zddyr.top、备 yy.zddyr.top、路径 /lx/api/）、
+// SOURCE_MAP L72（tx→qq、mg→migu，kw/kg/qs 原值，wy 传 wy）、getUrlFromBackend L362-（
+// kg 附 songmid/albumId/mainHash，其余附 name/singer/songmid/interval/albumName/quality；
 // code 200 + url，403 屏蔽聚合）。
+// 主备回退照抄上游 requestWithFallback：主域名网络失败或 5xx 时对备用域名重试一次，
+// 只作用于星海主域名请求；zrcdy 备域名仍为独立的链内后端（见下）。
 // 备域名路径按 jiexiang 咪咕备后端写法为 /lx/api/api.php（jiexiang/latest.js L1878-1890），
 // 不是 /lx/api/，见 BUILD_NOTES.md。
 // 注意：xinghai v3.2.18 已删除备域名引用，备条目失去上游佐证；此处仍保留，
 // 令牌复用主域名签发的 token（是否被备域名接受未经验证，失败时链内跳过）。
 // qs 分支另取 data.url（附 data.key）或 data.source_url（xinghai/latest.js qs 分支）。
 const XINGHAI_SOURCE_MAP = { tx: 'qq', mg: 'migu', kw: 'kw', kg: 'kg', qs: 'qs' }
-const makeXinghaiAgg = (host, path) => async (source, musicInfo, quality) => {
+const makeXinghaiAgg = (host, path, fallbackHost) => async (source, musicInfo, quality) => {
   const backendSource = XINGHAI_SOURCE_MAP[source] || source
   const params = {}
   if (backendSource === 'kg') {
@@ -469,14 +497,16 @@ const makeXinghaiAgg = (host, path) => async (source, musicInfo, quality) => {
     .join('&')
   const token = await ensureXinghaiToken()
   if (!token) throw new Error('星海聚合 获取服务器令牌失败')
-  const doFetch = async (tk) => httpFetch('https://' + host + path + '?' + query, {
-    method: 'GET',
-    headers: {
+  const doFetch = async (tk) => {
+    const headers = {
       'User-Agent': 'Mozilla/5.0',
       'X-Token': tk,
       'X-Client': 'YYMusicSource/v1.0.0 (Android)',
-    },
-  })
+    }
+    const url = 'https://' + host + path + '?' + query
+    if (!fallbackHost) return httpFetch(url, { method: 'GET', headers })
+    return httpFetchWithFallback(url, 'https://' + fallbackHost + path + '?' + query, { method: 'GET', headers })
+  }
   let res = await doFetch(token)
   if (xinghaiTokenStale(res.body)) {
     xinghaiToken = ''
@@ -506,7 +536,7 @@ const makeXinghaiAgg = (host, path) => async (source, musicInfo, quality) => {
   }
   throw new Error('星海聚合：' + ((body && body.msg) || '无数据'))
 }
-const xinghaiAggUrl = makeXinghaiAgg('yy.zddyr.top', '/lx/api/')
+const xinghaiAggUrl = makeXinghaiAgg('yy1.zddyr.top', '/lx/api/', 'yy.zddyr.top')
 const xinghaiAggBackupUrl = makeXinghaiAgg('zrcdy.dpdns.org', '/lx/api/api.php')
 
 // ---------- 后端：GDStudio（music-api.gdstudio.xyz） ----------
@@ -1315,7 +1345,7 @@ const cenguiguiUrl = async (source, musicInfo, quality) => {
 // xinglan/latest.js L770-789 getXinghai（_u 解码后）：
 // GET /lx/api/?source={kw|kg|migu}&name={歌名 歌手}&songmid=&quality= → code 200 + url；
 // quality：128k→128kmp3、320k→320kmp3、flac→flac、flac24bit→hires。
-// 与 yy.zddyr.top 的星海聚合不是同一 host，按去重规则单列。
+// 与星海聚合（主 yy1.zddyr.top / 备 yy.zddyr.top）不是同一 host，按去重规则单列。
 const XINGHAI_API_SOURCE_MAP = { kw: 'kw', kg: 'kg', mg: 'migu' }
 const XINGHAI_API_QUALITY = { '128k': '128kmp3', '320k': '320kmp3', flac: 'flac', flac24bit: 'hires' }
 const xinghaiApiUrl = async (source, musicInfo, quality) => {
