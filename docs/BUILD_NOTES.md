@@ -32,7 +32,7 @@
 |---|---|---|
 | HYWmusic（103.79.184.97） | hyw/latest.js L34–35（API_BASE、CARD_KEY `6C1F-53W0-GRKI-EVFG`，上游公开共享密钥，失效可替换）、L112–157（handleGetMusicUrl：GET `/api/music/url`，code 200→url\|\|data\|\|body，401/403/429/500 分支）、L30（MUSIC_QUALITY：mg/qs 仅 128k/320k）；helloworld/latest.js L298（wy 用 `platform=` 参数，此处 source 与 platform 都传，兼容两种写法） | GET，`source` + `platform` + `songId` + `songmid`/`hash`/`name`/`singer`/`albumName` + `quality` + `key`，另附 `X-Card-Key` 请求头 |
 | 海棠 resolve-url（musicserver.haitangw.cc） | helloworld/latest.js L18（kw）、L103（kg）、L178（tx）、L231（wy） | POST `/v1/music/resolve-url`，JSON `{ source, rid, level }` → `data.url`；level 见 §3 推断项 |
-| 星海聚合主（yy.zddyr.top） | xinghai/latest.js L36–53（URL_CONFIG，主域名 + 路径 `/lx/api/`）、L72（SOURCE_MAP：tx→qq、mg→migu）、L749–806（getUrlFromBackend：kg 附 songmid/albumId/mainHash，其余附 name/singer/songmid/interval/albumName/quality；code 200 + url，403 屏蔽）；helloworld/latest.js L85–110（before() 的 X-Token 生成逻辑，照抄） | GET `/lx/api/?source=&songmid=&quality=`（kg 用 `mainHash`），请求头 `X-Token`（payload `{ device_id, ip: '0.0.0.0', timestamp, random }` 做 base64，5 分钟缓存）+ `X-Client: YYMusicSource/v1.0.0 (Android)` |
+| 星海聚合主（yy1.zddyr.top 主 / yy.zddyr.top 备，v3.2.20 起） | xinghai/latest.js L36–53（URL_CONFIG，主域名 + 路径 `/lx/api/`）、L72（SOURCE_MAP：tx→qq、mg→migu）、L749–806（getUrlFromBackend：kg 附 songmid/albumId/mainHash，其余附 name/singer/songmid/interval/albumName/quality；code 200 + url，403 屏蔽）；令牌改走服务器签发（见 §6.2），主备回退见 §8；helloworld/latest.js L85–110（before() 的 X-Token 生成逻辑，照抄） | GET `/lx/api/?source=&songmid=&quality=`（kg 用 `mainHash`），请求头 `X-Token`（服务器签发的 token，见 §6.2）+ `X-Client: YYMusicSource/v1.0.0 (Android)` |
 | 星海聚合备（zrcdy.dpdns.org） | xinghai/latest.js L36–53（备域名定义）；jiexiang/latest.js L1878–1890（咪咕备后端：路径为 `/lx/api/api.php`） | GET `/lx/api/api.php?source=&songmid=&quality=`，其余同主聚合 |
 | GDStudio（music-api.gdstudio.xyz） | qdy/latest.js L15（带 use_xbridge3 等固定参数）、L72–79（QUALITY_TO_BR）、L438–451（`&types=url&source=&id=&br=` → `body.url`） | GET，`source` 为 netease/tencen/kuwo/kugou/migu，br：128k→128、320k→320、flac→740、flac24bit→999 |
 | Huibq（lxmusicapi.onrender.com） | huibq/latest.js L8–9（API_URL、API_KEY `share-v3`，上游公开共享密钥）、L27–56（`GET /url/{source}/{id}/{quality}`，songId = hash ?? songmid，code 0→url、1/2/4/5/6 分支） | 仅 128k/320k；请求头 `X-Request-Key: share-v3` |
@@ -112,7 +112,9 @@
   - fish（`m-api.ceseet.me`）：音乐接口路径/参数/响应全部加密，仅更新地址明确，
     无法写出协议，不硬合并。
   - lx（`88.lxmusic.xn--fiqs8s`）：除域名与签名配置（apiKey/signSalt/fingerprint）
-    外协议全部加密，未提取出来。
+    外协议全部加密，未提取出来。**2026-11-22 上游已下架 lx**（commit `07dca95`）：
+    其 latest.js v5–v7 在具备 Node require 的宿主中会请求 `child_process` 并执行
+    `shutdown` 强制关机（上游 issue #16，已复现确认）；合并版从未纳入 lx 后端，不受影响。
   - sixyin：协议全部加密，仅知头注释 Cookie 机制，未提取出来。
   - yuningxi（`api-v2.yuafeng.cn` / `ynx.de5.net`）：协议全部加密，仅知注册入口
     与备用地址，未提取出来。
@@ -230,7 +232,7 @@ SMOKE DONE
 
 ### 6.2 既有后端的改动
 
-1. **星海聚合鉴权（断裂修复）**：xinghai v3.2.18 改为服务器签发令牌，旧本地自签 base64 写法自 2026-11 起一律 403。合并版改用 `GET https://yy.zddyr.top/lx/api/token.php?device_id=` 取 `data.token`（4 分钟本地换新，`auth.tk_mismatch`/`untrusted-token`/`tk_error` 时刷新一次重试；拿不到令牌不发请求；启动时预取一次，失败不阻塞）。`deviceId` 生成方式与旧版相同。
+1. **星海聚合鉴权（断裂修复）**：xinghai v3.2.18 改为服务器签发令牌，旧本地自签 base64 写法自 2026-11 起一律 403。合并版改用 `GET https://yy.zddyr.top/lx/api/token.php?device_id=` 取 `data.token`（4 分钟本地换新，`auth.tk_mismatch`/`untrusted-token`/`tk_error` 时刷新一次重试；拿不到令牌不发请求；启动时预取一次，失败不阻塞）。`deviceId` 生成方式与旧版相同。v3.2.20 起主域名改为 `yy1.zddyr.top`，令牌请求也走主备回退（见 §8）。
 2. **星海聚合备（zrcdy.dpdns.org）**：xinghai v3.2.18 已删除该域名引用，备条目失去上游佐证；仍保留，令牌复用主域名签发的 token（是否被备域名接受未经验证，失败时链内跳过）。
 3. **星海聚合 qs 取值**：按 xinghai qs 分支，另取 `data.url`（附 `data.key`）或 `data.source_url`。
 4. **wwwweb 放开到 kw/kg**：qingliang（wy/kw/kg）与 xinglan（kw 备用 API）均把同一接口用于 kw；qingliang 另用于 kg。失败时链内跳过。
@@ -288,3 +290,48 @@ SMOKE DONE
 - 非 musicUrl 动作与未声明音质均被拒绝。
 - lerd `init.conf` 启动探测与星海令牌预取失败时不阻塞加载、不抛未捕获异常。
 - 未做真实音乐接口请求，未验证任何后端实际出链；上线前需在洛雪客户端里实测各平台/音质的出链情况（各后端可用性以实测为准）。
+
+---
+
+## 8. v1.0.3 构建记录（2026-11-30）
+
+- 上游：`~/workspace/lx-music-source-upstream`（pdone/lx-music-source，
+  commit `65d3b23c0ba356cb3117979a53493ab9f7473c46`）。
+- 上游变化：仅新增提交 65d3b23，星海源 v3.2.18 → v3.2.20；其余 18 个源的
+  VERSIONS 与 latest.js 哈希均与 2026-11-23 记录一致，无变化。
+- 星海 v3.2.20 改动（xinghai/latest.js）：主 API 域名由 `yy.zddyr.top` 改为
+  `yy1.zddyr.top`（避开部分地区 DNS 拦截），原域名降为备用；新增
+  `requestWithFallback`（主域名网络失败或 5xx 时对备用域名重试一次，只作用于
+  主 API 域名请求，GD/ChKsZ 第三方接口不受影响）；令牌请求与取链请求均走该
+  回退；另新增启动域名连通性日志与更新服务失败提示（仅诊断/更新通道，合并版
+  不抄更新检查，见 §4）。路径不变（`/lx/api/`、`/lx/api/token.php`、
+  `/lx/versionh2.php`）；SOURCE_MAP、音质、403 屏蔽逻辑不变。
+- 合并版影响：星海聚合主后端主域名改为 `yy1.zddyr.top`，原 `yy.zddyr.top`
+  在同一后端内作备用（令牌请求与取链请求均在主域名网络失败或 5xx 时回退
+  一次，照抄上游 `requestWithFallback` 语义）；`zrcdy.dpdns.org` 备条目不变。
+  后端仍为 49 个、6 个平台、音质不变，无新增/拿掉的后端；版本 1.0.2 → **1.0.3**（patch 递增）。
+- 产物：`merged.js`（1669 行，81,525 字节）、`latest.js`（混淆版，138,854 字节）。
+- 冒烟（最小 globalThis.lx 桩，`node /tmp/lx-smoke.js`）：merged.js 与 latest.js
+  结果一致，与 v1.0.1/v1.0.2 记录一致（inited 正常、6 个平台、qs/flac 正确抛错、
+  kw/128k 与 wy/128k 直链返回、search/master 被拒绝）；另加 fallback 模式验证：
+  `yy1.zddyr.top` 一律网络错误时，令牌与取链均回退到 `yy.zddyr.top` 并正常返回
+  URL（merged.js 与 latest.js 均通过）。
+- 注意：远端 main 仍为 v1.0.1——v1.0.2 本地已建好但上周推送因写权限审批超时未
+  落地；本次 v1.0.3 推送将一次带上 v1.0.2 的文档改动与本次星海域名改动。
+
+## 7. v1.0.2 构建记录（2026-11-23）
+
+- 上游：`~/workspace/lx-music-source-upstream`（pdone/lx-music-source，
+  commit `07dca9589e3734b140ec4ef396ee29dfe63687a2`）。
+- 上游变化：仅新增提交 07dca95，下架 lx 独家音源（其 latest.js v5–v7 在具备
+  Node require 的宿主中会请求 `child_process` 并执行 `shutdown` 强制关机，
+  上游 issue #16，已复现确认）；同时从 VERSIONS 与 README 移除 lx。
+  其余 19 个源的 VERSIONS 与 latest.js 哈希均与 2026-11-16 记录一致，无变化。
+- 合并版影响：无。lx 从未纳入合并版（协议未提取、Tier C 排除），49 个后端、
+  6 个平台、音质均不变，无新增/拿掉的后端。
+- 改动：`merged.js` 文件头说明“20 个音源”→“19 个音源”，加 lx 下架说明；
+  README/DEDUP/inventory 同步更新上游 commit 与 lx 下架说明；版本 1.0.1 → **1.0.2**（patch 递增）。
+- 产物：`merged.js`（1652 行，79,889 字节）、`latest.js`（混淆版，134,522 字节）。
+- 冒烟（最小 globalThis.lx 桩，`node /tmp/lx-smoke.js`）：merged.js 与 latest.js
+  结果一致，与 v1.0.1 记录一致（inited 正常、6 个平台、qs/flac 正确抛错、
+  kw/128k 与 wy/128k 直链返回、search/master 被拒绝）。

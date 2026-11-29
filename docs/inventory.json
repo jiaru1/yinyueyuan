@@ -1,0 +1,2323 @@
+{
+  "meta": {
+    "upstream_repo": "https://github.com/pdone/lx-music-source",
+    "upstream_commit": "000578ddca4a676012cf735abdc3489efdc67c74",
+    "upstream_commit_date": "2026-10-29 13:42:10 +0800",
+    "upstream_commit_subject": "Adapt availability report to dark mode",
+    "analysis_date": "2026-11-07",
+    "local_clone": "~/workspace/lx-music-source-upstream",
+    "scope": "仅分析 16 个源目录的 latest.js；未修改任何上游文件，未建仓库，未生成合并版 js",
+    "method": "可读文件通读全文；混淆文件用 python 提取字符串常量/域名/URL 片段；长青源 _jd/_qw/_dab 三个纯解码表达式用 node 在无网络、无 lx 环境下仅求值（未执行音源脚本主体、未请求任何音乐接口）；fish/sixyin/yuningxi/lx 的 RC4/VM 式字符串表未做完整解密，记为未查到；后端可达性为 2026-11-07 对 71 个主机根路径 GET / 一次性轻量探测（ok=2xx，warn=有 HTTP 响应但非 2xx，failed=无响应/超时/断开），仅供参考，不能证明某条音乐接口可用或失效",
+    "key_redaction": "所有 API_KEY / CARD_KEY / apikey / signSalt / fingerprint 等密钥值均未写入本清单，只写“有密钥，值已略去”",
+    "platform_id_legend": {
+      "kw": "酷我音乐",
+      "kg": "酷狗音乐",
+      "tx": "QQ音乐/腾讯",
+      "wy": "网易云音乐",
+      "mg": "咪咕音乐",
+      "qs": "汽水音乐",
+      "bili": "哔哩哔哩音乐",
+      "ytb": "YouTube Music",
+      "xm": "小米音乐",
+      "git": "git（ikun 源内的一个平台 id，含义未在该源内说明）"
+    },
+    "quality_names_note": "各源音质命名不统一：flac24bit 与 24bit 同指 24bit FLAC；另有 192k、hires、atmos、atmos_plus、master、spatial 等扩展音质。合并时需先归一化"
+  },
+  "user_requirements_recorded": {
+    "merged_source_name": "音乐源",
+    "merged_source_header_name": "@name 音乐源（仓库名用户稍后按这个定）",
+    "obfuscated_release": "最终交付除可读合并源码外，还要一份混淆/压缩后的版本作为实际发布的 latest.js；混淆方式与原项目类似（字符串加密、变量名混淆），但不能破坏 globalThis.lx 注册和 @name/@version/@author 注释头（@preserve 头注释要保留）"
+  },
+  "sources": [
+    {
+      "id": "changqing",
+      "name": "长青SVIP音源",
+      "version": "1.3.0",
+      "author": "SVIP",
+      "description": "音源更新，关注微信公众号: 元力菌",
+      "homepage": "微信公众号: 元力菌",
+      "file": "changqing/latest.js",
+      "version_files": [
+        "1.3.0.js",
+        "latest.js"
+      ],
+      "size_bytes": 27645,
+      "lines": 10,
+      "obfuscation": "完全混淆（算术编码字符串；_dab/_ru 均编码，但 _ru 的 URL 模板在文件尾部以明文模板字符串出现，已解码验证）",
+      "platforms": {
+        "kg": [
+          "128k",
+          "320k",
+          "flac"
+        ],
+        "tx": [
+          "128k",
+          "320k",
+          "flac"
+        ],
+        "wy": [
+          "128k",
+          "320k",
+          "flac"
+        ],
+        "kw": [
+          "128k",
+          "320k",
+          "flac"
+        ],
+        "mg": [
+          "128k",
+          "320k",
+          "flac"
+        ]
+      },
+      "platform_quality_note": "音质值在代码里是 level 名：128k->standard、320k->exhigh、flac->lossless",
+      "backends": [
+        {
+          "host": "yinyue.haitangw.net",
+          "method": "GET（实际为直接返回 URL 字符串，由洛雪客户端当播放地址请求，不经过脚本 fetch）",
+          "url_templates": {
+            "kg": "http://yinyue.haitangw.net/kg/kg_song_kw.php?type=mp3&id={hash}&level={level}",
+            "tx": "http://yinyue.haitangw.net/qq/qq_kw.php?type=mp3&id={songmid}&level={level}",
+            "wy": "http://yinyue.haitangw.net/wy/wy.php?type=mp3&id={songmid}&level={level}",
+            "kw": "http://yinyue.haitangw.net/kw/kw.php?type=mp3&id={songmid}&level={level}",
+            "mg": "http://yinyue.haitangw.net/mg/migu.php?type=mp3&id={songmid}&level={level}"
+          },
+          "headers": "无",
+          "response": "无 JSON 解析；返回的 URL 字符串本身即播放地址",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "ok",
+              "code": 200
+            }
+          }
+        },
+        {
+          "host": "13413.kstore.vip",
+          "method": "GET（仅更新检查）",
+          "url_templates": {
+            "update": "https://13413.kstore.vip/lxmusic/changqing.json"
+          },
+          "headers": "无（timeout 3000）",
+          "response": "JSON {version, updateUrl, description}；本地版本 _jd=1.3.0，版本比较后发 updateAlert",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "warn",
+              "code": 404
+            }
+          }
+        }
+      ],
+      "actions": [
+        "musicUrl"
+      ],
+      "update": "有：GET kstore JSON 查更新，版本比较后发 updateAlert",
+      "shared_backends": [
+        "yinyue.haitangw.net 与 jiexiang、qdy 的长青/海棠系直链同属一个后端家族，但子域名与路径不同（见后端分组）；13413.kstore.vip 仅本源更新用"
+      ],
+      "mergeability": "可合并：URL 模板与 level 映射已明确"
+    },
+    {
+      "id": "fish",
+      "name": "fish_music",
+      "version": "1.9.0",
+      "author": "大鱼吃小鱼",
+      "description": "交流群组:https://t.me/yus_share",
+      "homepage": "https://github.com/lyswhut/lx-music-desktop",
+      "file": "fish/latest.js",
+      "version_files": [
+        "1.9.0.js",
+        "latest.js"
+      ],
+      "size_bytes": 639619,
+      "lines": 8,
+      "obfuscation": "完全混淆（_0x 字符串表 + RC4 式多层解码，字符串均加密存储；可读残留仅有函数名/常量名）",
+      "platforms": {
+        "kw": "未查到（KW_QUALITYS 有 4 个解码调用条目，值加密）",
+        "tx": "未查到（TX_QUALITYS 有 4 个解码调用条目，值加密）",
+        "wy": "未查到（WY_QUALITYS 有 3 个解码调用条目，值加密）",
+        "mg": "未查到（MG_QUALITYS 有 3 个解码调用条目，值加密）",
+        "kg": "未查到（KG_LEVELS 存在，值加密）"
+      },
+      "platform_quality_note": "平台 id 由 KW_QUALITYS/TX_QUALITYS/WY_QUALITYS/MG_QUALITYS/KG_LEVELS、TX_PATH_MAP、KW_PRIORITY、SOURCES、resolveMusicUrl、clampQuality 等残留标识确认；音质值全部加密",
+      "backends": [
+        {
+          "host": "m-api.ceseet.me",
+          "method": "未查到（音乐接口路径加密）",
+          "url_templates": {
+            "update": "https://m-api.ceseet.me/version.json"
+          },
+          "headers": "未查到",
+          "response": "更新检查用 version.json + SCRIPT_MD5=e06994e27228b3cb21afed59800f03b5（UPDATE_ENABLE=true）；音乐接口响应结构未查到",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "ok",
+              "code": 200
+            }
+          }
+        }
+      ],
+      "actions": [
+        "musicUrl（另有 inited 与更新检查；其余动作未查到）"
+      ],
+      "update": "有：UPDATE_URL=https://m-api.ceseet.me/version.json，SCRIPT_MD5 校验",
+      "shared_backends": [
+        "m-api.ceseet.me 仅 fish 使用；jiexiang 内有个名为 FishAPI 的后端，其 URL 未核实，不可认定为同一后端"
+      ],
+      "mergeability": "不可硬合并：音乐接口协议未提取出来"
+    },
+    {
+      "id": "flower",
+      "name": "野花🌷",
+      "version": "1",
+      "author": "未查到（头注释无 @author）",
+      "description": "未查到",
+      "homepage": "未查到",
+      "file": "flower/latest.js",
+      "version_files": [
+        "1.js",
+        "latest.js"
+      ],
+      "size_bytes": 10057,
+      "lines": 5,
+      "obfuscation": "完全混淆（\\x 十六进制字符串表 + 运行时洗牌，URL 被拆成碎片拼接）",
+      "platforms": {
+        "kw": [
+          "128k"
+        ],
+        "wy": [
+          "128k"
+        ],
+        "tx": [
+          "128k"
+        ],
+        "kg": [
+          "128k"
+        ],
+        "mg": [
+          "128k"
+        ]
+      },
+      "platform_quality_note": "平台与音质为碎片推测拼接：碎片 'kw|128k&wy' + '28k&tx|128' + 'k&kg|128k' + '|128k&mg|1' 拼出 kw|128k&wy|128k&tx|128k&kg|128k&mg|128k；仅 128k 有证据",
+      "backends": [
+        {
+          "host": "97.64.37.235",
+          "method": "未完全确认（推测 GET）",
+          "url_templates": {
+            "推测拼接": "http://97.64.37.235/… + 路径碎片 /flower/v1、/url/、-info/latest（拼接关系仅推测，未验证）"
+          },
+          "headers": "含 User-Agent（值未查到）",
+          "response": "含 code 字段（碎片）；url 取值路径未查到",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "warn",
+              "code": 403
+            }
+          }
+        },
+        {
+          "host": "registry.npmjs.org（推测）",
+          "method": "未查到",
+          "url_templates": {
+            "推测拼接": "碎片 'https://re' + 'gistry.npm' + 'js.org' + '/flo' + 'wer-source' + '/lx-music/'（拼接关系仅推测，未验证；mirror.com 为碎片误判，探测超时，不可作为真实主机）"
+          },
+          "headers": "未查到",
+          "response": "未查到",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "failed",
+              "code": "TimeoutError"
+            }
+          }
+        }
+      ],
+      "actions": [
+        "musicUrl（另有 inited、updateAlert 碎片；其余未查到）"
+      ],
+      "update": "有（碎片含 updateAlert / updateUrl，目标地址未查到）",
+      "shared_backends": [
+        "与 grass 共用同一后端 IP 97.64.37.235 与同一 npm 镜像碎片，仅路径 flower/v1 与 grass/v1 不同"
+      ],
+      "mergeability": "不可硬合并：URL 拼接仅推测，未验证"
+    },
+    {
+      "id": "grass",
+      "name": "野草🌾",
+      "version": "1",
+      "author": "未查到（头注释无 @author）",
+      "description": "未查到",
+      "homepage": "未查到",
+      "file": "grass/latest.js",
+      "version_files": [
+        "1.js",
+        "latest.js"
+      ],
+      "size_bytes": 9176,
+      "lines": 5,
+      "obfuscation": "完全混淆（与 flower 同构：\\x 十六进制字符串表 + 运行时洗牌，URL 被拆成碎片拼接）",
+      "platforms": {
+        "kw": [
+          "128k"
+        ]
+      },
+      "platform_quality_note": "仅 'kw|128k' 碎片可确认；其余平台碎片未检出。与 flower 同构，推测同为多平台 128k，但无证据，不写入事实",
+      "backends": [
+        {
+          "host": "97.64.37.235",
+          "method": "未完全确认（推测 GET）",
+          "url_templates": {
+            "推测拼接": "http://97.64.37.235/… + 路径碎片 /grass/v1、/grass-sou…、/url/、info/lates…（拼接关系仅推测，未验证）"
+          },
+          "headers": "含 User-Agent（值未查到）",
+          "response": "含 code 字段（碎片）；url 取值路径未查到",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "warn",
+              "code": 403
+            }
+          }
+        },
+        {
+          "host": "registry.npmjs.org（推测）",
+          "method": "未查到",
+          "url_templates": {
+            "推测拼接": "碎片 'https://re' + 'gistry.npm' + 'js.org' + '/gra' + 'ss-source-' + '/lx-music/'（拼接关系仅推测，未验证）"
+          },
+          "headers": "未查到",
+          "response": "未查到",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "failed",
+              "code": "TimeoutError"
+            }
+          }
+        }
+      ],
+      "actions": [
+        "musicUrl（另有 inited、updateAlert 碎片；其余未查到）"
+      ],
+      "update": "有（碎片含 updateAlert / updateUrl，目标地址未查到）",
+      "shared_backends": [
+        "与 flower 共用同一后端 IP 97.64.37.235 与同一 npm 镜像碎片，仅路径 grass/v1 与 flower/v1 不同"
+      ],
+      "mergeability": "不可硬合并：URL 拼接仅推测，未验证"
+    },
+    {
+      "id": "helloworld",
+      "name": "𝖧౿ᥣᥣ𝗈 Ԝ𝗈𝗋ᥣᑯ",
+      "version": "260925",
+      "author": "hello world",
+      "description": "每天都要开心哦,无论如何... 1004342496←有bug就说(应该没有)或者催更",
+      "homepage": "未查到",
+      "file": "helloworld/latest.js",
+      "version_files": [
+        "260925.js",
+        "latest.js"
+      ],
+      "size_bytes": 21421,
+      "lines": 545,
+      "obfuscation": "可读（CONFIG 驱动的多后端顺序 fallback 结构，含中文注释）",
+      "platforms": {
+        "kw": [
+          "128k",
+          "320k",
+          "flac",
+          "flac24bit",
+          "hires",
+          "atmos",
+          "atmos_plus",
+          "master"
+        ],
+        "kg": [
+          "128k",
+          "320k",
+          "flac",
+          "hires",
+          "atmos",
+          "master"
+        ],
+        "tx": [
+          "128k",
+          "320k",
+          "flac",
+          "flac24bit",
+          "hires",
+          "atmos",
+          "atmos_plus",
+          "master"
+        ],
+        "wy": [
+          "128k",
+          "320k",
+          "flac",
+          "flac24bit",
+          "hires",
+          "atmos",
+          "master"
+        ],
+        "mg": [
+          "128k",
+          "320k",
+          "flac",
+          "hires"
+        ]
+      },
+      "platform_quality_note": "音质为各平台全部后端 quality 映射键的并集；另有音质降级链 master->atmos_plus->atmos->hires->flac24bit->flac->320k->128k；20 分钟缓存；RACE_APIS=false（顺序试）；另声明一个不走网络的 local 源（musicUrl/lyric/pic）",
+      "backends": [
+        {
+          "host": "musicserver.haitangw.cc",
+          "method": "POST",
+          "url_templates": {
+            "kw/kg/tx/wy": "https://musicserver.haitangw.cc/v1/music/resolve-url"
+          },
+          "headers": "Content-Type: application/json；User-Agent: Mozilla/5.0",
+          "body": "JSON {source, rid, level}；level 按平台映射（如 kw: 128k->standard、320k->exhigh、flac->lossless、flac24bit->hires、hires->hires、atmos->atmos、master->clear；kg/tx/wy 各有映射表）",
+          "response": "data.url",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "warn",
+              "code": 404
+            }
+          }
+        },
+        {
+          "host": "nmobi.kuwo.cn",
+          "method": "GET",
+          "url_templates": {
+            "kw": "http://nmobi.kuwo.cn/mobi.s?f=web&user=0&source=kwplayerhd_ar_1.1.4.5_tianbao_T1A_qirui.apk&type=convert_url_with_sign&rid={id}&br={quality}"
+          },
+          "headers": "User-Agent: Mozilla/5.0 (Linux; Android)",
+          "body": "无",
+          "response": "data.url；br 映射 128k->128kmp3、320k->320kmp3、flac->2000kflac、flac24bit/hires->4000kflac、atmos->20201kmflac、atmos_plus->20501kmflac、master->20900kmflac",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "warn",
+              "code": 404
+            }
+          }
+        },
+        {
+          "host": "103.79.184.97",
+          "method": "GET",
+          "url_templates": {
+            "kg": "http://103.79.184.97/api/music/url?source=kg&songId={id}&quality={quality}&key=（有密钥，值已略去）",
+            "tx": "http://103.79.184.97/api/music/url?source=tx&songId={id}&quality={quality}&key=（有密钥，值已略去）",
+            "wy": "http://103.79.184.97/api/music/url?platform=wy&songId={id}&quality={quality}&key=（有密钥，值已略去）（注意 wy 用 platform 参数而非 source）"
+          },
+          "headers": "User-Agent: Mozilla/5.0；X-Card-Key（有密钥，值已略去）",
+          "body": "无",
+          "response": "url 或 data.url",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "ok",
+              "code": 200
+            }
+          }
+        },
+        {
+          "host": "yy.zddyr.top",
+          "method": "GET",
+          "url_templates": {
+            "kg/tx/wy/mg": "https://yy.zddyr.top/lx/api/?source={kg|tx|wy|migu}&songmid={id}&quality={quality}（kg 用 mainHash={id}）"
+          },
+          "headers": "请求前 before() 生成 X-Token（base64 的 {device_id, ip: 0.0.0.0, timestamp, random}）与 X-Client: YYMusicSource/v1.0.0 (Android)",
+          "body": "无",
+          "response": "url 或 data.url",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "ok",
+              "code": 200
+            }
+          }
+        },
+        {
+          "host": "tang.api.s01s.cn",
+          "method": "GET",
+          "url_templates": {
+            "tx": "https://tang.api.s01s.cn/music_open_api.php?mid={id}"
+          },
+          "headers": "无",
+          "body": "无",
+          "response": "按音质取字段：128k->song_play_url_standard、320k->song_play_url_hq、flac->song_play_url_sq、flac24bit/atmos->song_play_url_pq（after() 兜底遍历全部 song_play_url_* 字段）",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "ok",
+              "code": 200
+            }
+          }
+        },
+        {
+          "host": "a.aa.cab",
+          "method": "GET",
+          "url_templates": {
+            "tx": "https://a.aa.cab/qq.music?msg={keyword}&n=1&type={quality}"
+          },
+          "headers": "无",
+          "body": "无",
+          "response": "data.music 或 playUrl 或 url 或 data.url；quality 映射 128k->0、320k->1、flac->4、master->5（按关键词搜歌，非 id 取链）",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "ok",
+              "code": 200
+            }
+          }
+        },
+        {
+          "host": "c.wwwweb.top",
+          "method": "POST",
+          "url_templates": {
+            "wy": "https://c.wwwweb.top/music/url"
+          },
+          "headers": "Content-Type: application/json；User-Agent: lx-music-desktop/2.10.1",
+          "body": "JSON {source: wy, musicId, quality}",
+          "response": "code 200 且 url 字段（after() 校验）",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "ok",
+              "code": 200
+            }
+          }
+        },
+        {
+          "host": "mcp.nianxinxz.com",
+          "method": "GET",
+          "url_templates": {
+            "wy": "https://mcp.nianxinxz.com/share/ceshi/wy.php?id={id}&level={quality}"
+          },
+          "headers": "无",
+          "body": "无",
+          "response": "code 200 且 url 字段；level 映射 128k->standard、320k->exhigh、flac->lossless、flac24bit/hires->hires、master->jymaster、atmos->jyeffect",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "warn",
+              "code": 520
+            }
+          }
+        },
+        {
+          "host": "oiapi.net",
+          "method": "GET",
+          "url_templates": {
+            "mg": "https://oiapi.net/api/MiGu_Music?msg={keyword}&br={quality}"
+          },
+          "headers": "无",
+          "body": "无",
+          "response": "data.url 或 url；br 映射 128k->LQ、320k->HQ、flac/hires->SQ（按关键词搜歌）",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "ok",
+              "code": 200
+            }
+          }
+        }
+      ],
+      "actions": [
+        "musicUrl（仅此；local 源声明的 lyric/pic 不走网络）"
+      ],
+      "update": "无",
+      "shared_backends": [
+        "103.79.184.97 与 hyw、jiexiang 共用；musicserver.haitangw.cc 与 jiexiang 共用；yy.zddyr.top 与 jiexiang、qdy、xinghai 共用；oiapi.net 与 jiexiang、qdy 共用；tang.api.s01s.cn 与 jiexiang 共用；c.wwwweb.top 与 jiexiang 共用；nmobi.kuwo.cn 官方接口与 jiexiang、xinghai 共用"
+      ],
+      "mergeability": "可合并：全部后端协议已明确，是合并版 fallback 路由的最佳骨架（其 CONFIG 结构本身就是“一个平台挂多个后端顺序试”的合并形态）"
+    },
+    {
+      "id": "huanyin",
+      "name": "幻音音源",
+      "version": "v3",
+      "author": "竹佀",
+      "description": "未查到（头注释无 @description）",
+      "homepage": "未查到",
+      "file": "huanyin/latest.js",
+      "version_files": [
+        "3.js",
+        "latest.js"
+      ],
+      "size_bytes": 7316,
+      "lines": 310,
+      "obfuscation": "可读",
+      "platforms": {
+        "tx": [
+          "128k",
+          "320k",
+          "flac",
+          "flac24bit"
+        ],
+        "kw": [
+          "128k",
+          "320k",
+          "flac",
+          "flac24bit"
+        ],
+        "wy": [
+          "128k",
+          "320k",
+          "flac",
+          "flac24bit"
+        ],
+        "mg": [
+          "128k",
+          "320k"
+        ]
+      },
+      "platform_quality_note": "mg 的 search 不区分音质；tx/kw/wy 的 br 直接透传音质名",
+      "backends": [
+        {
+          "host": "music-dl.sayqz.com",
+          "method": "不发请求：直接返回 URL 字符串，由洛雪客户端当播放地址请求",
+          "url_templates": {
+            "tx": "https://music-dl.sayqz.com/api/?source=qq&id={songmid}&type=url&br={br}",
+            "kw": "https://music-dl.sayqz.com/api/?source=kuwo&id={songmid}&type=url&br={br}",
+            "wy": "https://music-dl.sayqz.com/api/?source=netease&id={songmid}&type=url&br={br}"
+          },
+          "headers": "无",
+          "response": "无 JSON 解析",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "failed",
+              "code": "RemoteDisconnected"
+            }
+          }
+        },
+        {
+          "host": "api.xcvts.cn",
+          "method": "GET",
+          "url_templates": {
+            "mg musicUrl/search": "https://api.xcvts.cn/api/music/migu?gm={keyword}&n={page}&num=1&type=json"
+          },
+          "headers": "无（timeout 2000-3000）",
+          "body": "无",
+          "response": "code 200 + music_url/title/artist/album/duration；musicUrl 时按歌名+专辑/歌手做匹配校验（checkMatch），命中才返回并入 Map 缓存；search 时每页返回 1 条，最多试 3 页",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "ok",
+              "code": 200
+            }
+          }
+        }
+      ],
+      "actions": [
+        "musicUrl（tx/kw/wy/mg）；search（仅 mg）"
+      ],
+      "update": "无",
+      "shared_backends": [
+        "music-dl.sayqz.com 与 qdy（星海备，定义了但未编入 fallback 链）共用；api.xcvts.cn 与 jiexiang、qdy 共用"
+      ],
+      "mergeability": "可合并：两条协议都明确；注意 tx/kw/wy 是“返回 URL 字符串”形态，与 fetch 取 JSON 的后端要分开处理"
+    },
+    {
+      "id": "huibq",
+      "name": "Huibq_lxmusic源",
+      "version": "v1.2.0",
+      "author": "Huibq",
+      "description": "Github搜索“洛雪音乐音源”，禁止批量下载！",
+      "homepage": "未查到",
+      "file": "huibq/latest.js",
+      "version_files": [
+        "1.2.0.js",
+        "latest.js"
+      ],
+      "size_bytes": 2727,
+      "lines": 89,
+      "obfuscation": "可读",
+      "platforms": {
+        "kw": [
+          "128k",
+          "320k"
+        ],
+        "kg": [
+          "128k",
+          "320k"
+        ],
+        "tx": [
+          "128k",
+          "320k"
+        ],
+        "wy": [
+          "128k",
+          "320k"
+        ],
+        "mg": [
+          "128k",
+          "320k"
+        ]
+      },
+      "platform_quality_note": "五平台音质完全相同",
+      "backends": [
+        {
+          "host": "lxmusicapi.onrender.com",
+          "method": "GET",
+          "url_templates": {
+            "all": "https://lxmusicapi.onrender.com/url/{source}/{songId}/{quality}，songId=musicInfo.hash ?? musicInfo.songmid"
+          },
+          "headers": "Content-Type: application/json；User-Agent: lx-music-{env}/{version}；X-Request-Key（有密钥，值已略去）",
+          "body": "无",
+          "response": "body.code：0->body.url；1 block ip；2 get music url failed；4 internal server error；5 too many requests；6 param error；default body.msg",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "ok",
+              "code": 200
+            }
+          }
+        }
+      ],
+      "actions": [
+        "musicUrl"
+      ],
+      "update": "无",
+      "shared_backends": [
+        "lxmusicapi.onrender.com 与 jiexiang（Huibq 后端）共用；注意 qdy 的 Huibq 用的是另一 host api.huibq.com（key 为占位符，未配置），不是同一部署"
+      ],
+      "mergeability": "可合并：协议完全明确"
+    },
+    {
+      "id": "hyw",
+      "name": "HYWmusic_公益版",
+      "version": "v1.2.0",
+      "author": "Ryn",
+      "description": "qq群：1094095648；965503129",
+      "homepage": "https://github.com/Macrohard0001/HYWmusic_source",
+      "file": "hyw/latest.js",
+      "version_files": [
+        "1.2.0.js",
+        "latest.js"
+      ],
+      "size_bytes": 12082,
+      "lines": 293,
+      "obfuscation": "可读（含中文注释，注明协议参考 ikun 源）",
+      "platforms": {
+        "kw": [
+          "128k",
+          "320k",
+          "flac",
+          "flac24bit"
+        ],
+        "tx": [
+          "128k",
+          "320k",
+          "flac",
+          "flac24bit"
+        ],
+        "wy": [
+          "128k",
+          "320k",
+          "flac",
+          "flac24bit"
+        ],
+        "mg": [
+          "128k",
+          "320k"
+        ],
+        "qs": [
+          "128k",
+          "320k"
+        ],
+        "bili": [
+          "128k",
+          "320k"
+        ],
+        "ytb": [
+          "128k"
+        ],
+        "xm": [
+          "128k",
+          "320k"
+        ],
+        "kg": [
+          "128k",
+          "320k",
+          "flac",
+          "flac24bit"
+        ]
+      },
+      "platform_quality_note": "九平台；songId 取 songmid/songId/id/hash/rid/musicId/copyrightId/songid，并透传 album/singer 等字段",
+      "backends": [
+        {
+          "host": "103.79.184.97",
+          "method": "GET",
+          "url_templates": {
+            "musicUrl": "https://103.79.184.97/api/music/url?source={platform}&songId={id}&quality={quality}&key=（有密钥，值已略去）",
+            "lyric/pic": "https://103.79.184.97/api/music/info?action={lyric|pic}&source={platform}&songId={id}&key=（有密钥，值已略去）",
+            "update": "https://103.79.184.97/api/releases?script=HYWmusic_%E5%85%AC%E7%9B%8A%E7%89%88&scriptType=free&releaseType=lx&version=v1.2.0"
+          },
+          "headers": "User-Agent: lx-music-{env}/{LX_VERSION}；X-Card-Key（有密钥，值已略去；仅 ASCII 安全时附带，服务端优先读 query 的 key）",
+          "body": "无",
+          "response": "musicUrl：code 200->url||data||body；401/403 鉴权失败；429 请求过速；500 服务器错误。lyric/pic：code 200 + data.lyric/tlyric/rlyric/lxlyric 或 data.pic|url。update：code 200 + data.version/data.url（相对路径补 API_BASE）/data.updateLog",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "ok",
+              "code": 200
+            }
+          }
+        }
+      ],
+      "actions": [
+        "声明 musicUrl（仅此）；代码内另有 lyric/pic 处理函数，但 inited 不声明，注释说明声明 lyric/pic 会被官方客户端过滤"
+      ],
+      "update": "有：GET /api/releases 查更新，版本比较后发 updateAlert（@updateUrl 头注释同款地址）",
+      "shared_backends": [
+        "103.79.184.97 与 helloworld、jiexiang 共用"
+      ],
+      "mergeability": "可合并：协议完全明确；是 103.79.184.97 这条后端最完整的协议定义（与 helloworld 的用法互相印证）"
+    },
+    {
+      "id": "ikun",
+      "name": "ikun音源",
+      "version": "v22",
+      "author": "ikunshare",
+      "description": "未查到（头注释 @description 为空）",
+      "homepage": "未查到",
+      "file": "ikun/latest.js",
+      "version_files": [
+        "6.js",
+        "22.js",
+        "latest.js"
+      ],
+      "size_bytes": 4991,
+      "lines": 146,
+      "obfuscation": "可读",
+      "platforms": {
+        "kw": [
+          "128k",
+          "320k",
+          "flac",
+          "flac24bit",
+          "hires"
+        ],
+        "wy": [
+          "128k",
+          "320k",
+          "flac",
+          "flac24bit",
+          "hires",
+          "atmos",
+          "master"
+        ],
+        "git": [
+          "128k",
+          "320k",
+          "flac"
+        ]
+      },
+      "platform_quality_note": "git 平台的含义未在该源内说明；API_KEY 为空字符串",
+      "backends": [
+        {
+          "host": "api.ikunshare.com",
+          "method": "GET",
+          "url_templates": {
+            "musicUrl": "https://api.ikunshare.com/url?source={source}&songId={hash ?? songmid}&quality={quality}",
+            "update": "https://api.ikunshare.com/script/lxmusic?key=&checkUpdate={SCRIPT_MD5}"
+          },
+          "headers": "Content-Type: application/json；User-Agent: lx-music-{env}/{version}；X-Request-Key: （空）；follow_max 5",
+          "body": "无",
+          "response": "musicUrl：body.code 200->body.url；403 鉴权失败；500->body.message；429 请求过速；default body.message。update：code 200 + data.updateMsg/data.updateUrl -> updateAlert",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "failed",
+              "code": "RemoteDisconnected"
+            }
+          }
+        }
+      ],
+      "actions": [
+        "musicUrl"
+      ],
+      "update": "有：GET /script/lxmusic?key=&checkUpdate={SCRIPT_MD5}，SCRIPT_MD5 值已略去（为脚本内容哈希，合并版需重新计算）",
+      "shared_backends": [
+        "api.ikunshare.com 仅 ikun 使用；jiexiang 标注 c.wwwweb.top 为“取自 ikun 音源 v26”，是另一 ikun 版本的后端，不计入本源"
+      ],
+      "mergeability": "可合并：协议完全明确"
+    },
+    {
+      "id": "jiexiang",
+      "name": "杰翔聚合音源",
+      "version": "2.3.0",
+      "author": "QQ 加群链接（@author 字段为 QQ 加群二维码链接，无人名；值已略去）",
+      "description": "全平台支持flac，wy，qq，kw，kg支持母带",
+      "homepage": "https://github.com/haonanren118/jiexiang-Music-Source",
+      "file": "jiexiang/latest.js",
+      "version_files": [
+        "2.3.0.js",
+        "latest.js"
+      ],
+      "size_bytes": 91493,
+      "lines": 2168,
+      "obfuscation": "可读（未混淆，含中文注释与 93 个命名后端）",
+      "platforms": {
+        "tx": [
+          "128k",
+          "320k",
+          "flac"
+        ],
+        "wy": [
+          "128k",
+          "320k",
+          "flac"
+        ],
+        "kw": [
+          "128k",
+          "192k",
+          "320k",
+          "flac",
+          "flac24bit"
+        ],
+        "kg": [
+          "128k",
+          "320k",
+          "flac",
+          "hires",
+          "atmos",
+          "master"
+        ],
+        "mg": [
+          "128k",
+          "320k",
+          "flac"
+        ]
+      },
+      "platform_quality_note": "无 Cookie 时的基准音质；音质依赖头注释 Cookie：parseHeader(currentScript) 读 @tx_cookie/@tencent 与 @wy_cookie/@netease（均为空，需用户填）。有 TX Cookie 时 tx 增至 128k/320k/flac/flac24bit/hires/atmos/atmos_plus/master；有 WY Cookie 时 wy 增至 128k/320k/flac/flac24bit/hires/atmos/master；两者都有时取并集",
+      "backends": [
+        {
+          "host": "多后端聚合（见后端分组）",
+          "method": "每平台 12-26 个命名后端顺序 fallback",
+          "url_templates": {
+            "tx 后端（26 个）": "QQ官方、星海主后端、星海备后端、溯音QQ、xcvts、vkeys、vkeys旧版、柳云API、317ak、nki、tang、玉宁熙、收集聚合、lxmusic88、长青直链、念心直链、妖狐、GDStudio、ChKsZ、Huibq、聚合API、FishAPI、汽水VIP、HYWmusic、QQ越权、ygking QQ",
+            "wy 后端（20 个）": "ikun网易云、网易云官方、ChKsZ-VIP、笒鬼鬼、溯音163、toubiec、GDStudio、星海主后端、星海备后端、bugpk、念心直链、长青直链、妖狐、lxmusic88、FishAPI、Huibq、聚合API、汽水VIP、HYWmusic、残像 WY",
+            "kw 后端（17 个）": "酷我流媒体、星海主后端、星海备后端、笒鬼鬼、聚合API、妖狐、长青直链、念心直链、酷我官方、酷我手机版、酷我车机版、聆澜、HYWmusic、溯音酷我、HelloWorld、yunmge酷我、星海酷我",
+            "kg 后端（18 个）": "长青海棠、长青SVIP直链、长青直链、长青POST、星海主后端、星海备后端、聚合API、HelloWorld、妖狐、念心KG、ChKsZ、海棠API、酷狗官方、聆澜、HYWmusic、GDStudio、星海酷狗、念心酷狗",
+            "mg 后端（12 个）": "星海主后端、星海备后端、聚合API、GDStudio、Migu直接源、Migu API、星海后端、长青直链、念心直链、聆澜、HYWmusic、星海咪咕"
+          },
+          "headers": "各后端自定；官方接口（QQ musicu.fcg、网易 eapi、酷我 mobi.s、酷狗 play/getdata、咪咕 getPlayInfo）需 Cookie/签名",
+          "body": "各后端自定",
+          "response": "各后端自定，多为 code 200 + url/data.url；官方接口走平台原生协议",
+          "probe": "见后端分组逐 host 探测结果"
+        },
+        {
+          "host": "88.lxmusic.xn--fiqs8s",
+          "method": "GET",
+          "url_templates": {
+            "tx": "https://88.lxmusic.xn--fiqs8s/lxmusicv3/url/tx/… 与 /lxmusicv4/url/tx/…",
+            "wy": "https://88.lxmusic.xn--fiqs8s/lxmusicv4/url/wy/…"
+          },
+          "headers": "未展开",
+          "body": "未展开",
+          "response": "未展开",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "ok",
+              "code": 200
+            }
+          }
+        },
+        {
+          "host": "api.xcvts.cn",
+          "method": "GET",
+          "url_templates": {
+            "tx": "https://api.xcvts.cn/api/music/qq?apiKey=（有密钥，值已略去）&…"
+          },
+          "headers": "未展开",
+          "body": "无",
+          "response": "未展开",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "ok",
+              "code": 200
+            }
+          }
+        }
+      ],
+      "actions": [
+        "musicUrl"
+      ],
+      "update": "无（无 updateAlert/UPDATE_URL；仅 @update 2026-09-13 变更记录）",
+      "shared_backends": [
+        "几乎全网共用：yy.zddyr.top、zrcdy.dpdns.org、music-api.gdstudio.xyz、oiapi.net、api.xcvts.cn、lxmusicapi.onrender.com、api.music.lerd.dpdns.org、api.vsaa.cn、103.79.184.97、musicserver.haitangw.cc、music.haitangw.cc、music.nxinxz.com、175.27.166.236、tang.api.s01s.cn、c.wwwweb.top、api.chksz.top、api-v2.yuafeng.cn、nmobi.kuwo.cn 等，见后端分组"
+      ],
+      "mergeability": "部分可合并：其中与 helloworld/hyw/huibq/juhe/qdy/xinghai 重合的后端协议已明确，可直接复用；jiexiang 独占的小后端（vkeys、妖狐、柳云、317ak、nki、笒鬼鬼、bugpk、toubiec、聆澜、yunmge、ygking、cyapi、收集聚合、QQ越权、残像 等）与官方直连链路未逐条展开，需逐个核实后才能纳入；Cookie 依赖的高音质需保留 parseHeader 机制或降级"
+    },
+    {
+      "id": "juhe",
+      "name": "聚合API接口 (CF)",
+      "version": "3",
+      "author": "lerd",
+      "description": "v3",
+      "homepage": "未查到",
+      "file": "juhe/latest.js",
+      "version_files": [
+        "3.js",
+        "latest.js"
+      ],
+      "size_bytes": 994,
+      "lines": 7,
+      "obfuscation": "可读（压缩成 7 行，未混淆）",
+      "platforms": "未在脚本内声明：启动时 GET init.conf，服务端下发 sources 定义（data.init），之后才 send inited；平台列表以服务端下发为准",
+      "platform_quality_note": "脚本本身不硬编码平台/音质",
+      "backends": [
+        {
+          "host": "api.music.lerd.dpdns.org",
+          "method": "启动 GET；musicUrl POST",
+          "url_templates": {
+            "init": "https://api.music.lerd.dpdns.org/init.conf",
+            "musicUrl": "https://api.music.lerd.dpdns.org/{source}（source 为平台 id，如 tx/wy/kw/kg/mg）"
+          },
+          "headers": "POST 时 Content-Type: application/json",
+          "body": "POST body=JSON.stringify(info)（整个 info 对象，内含 musicInfo 与 type）",
+          "response": "init：body.code 200 + data.init（sources 定义）与 data.update（{version}）；musicUrl：code 200->data.url；code 303->按 data 内嵌的 {request, response} 做二次请求，校验 response.check.key 路径值 == check.value 后取 response.url 路径值（须以 http 开头）；其他->抛 body.msg",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "ok",
+              "code": 200
+            }
+          }
+        }
+      ],
+      "actions": [
+        "通用 request 处理（不区分动作名；以 musicUrl 为主；实际可用动作由服务端下发的 sources 定义）"
+      ],
+      "update": "有：init.conf 内 data.update.version 大于客户端版本时发 updateAlert",
+      "shared_backends": [
+        "api.music.lerd.dpdns.org 与 jiexiang（聚合API 后端）共用同一服务、同一协议"
+      ],
+      "mergeability": "可合并：协议完全明确；其 init.conf 下发 sources 的机制可直接借用到合并版（启动拉一次 init.conf 拿平台列表）"
+    },
+    {
+      "id": "lx",
+      "name": "独家音源",
+      "version": "7",
+      "author": "w",
+      "description": "后续更新，请关注微信公众号: 洛雪科技",
+      "homepage": "未查到",
+      "file": "lx/latest.js",
+      "version_files": [
+        "2.js",
+        "3.js",
+        "4.js",
+        "5.js",
+        "6.js",
+        "7.js",
+        "latest.js"
+      ],
+      "size_bytes": 64094,
+      "lines": 13,
+      "obfuscation": "完全混淆（自定义 VM 式混淆：Unicode 标识符 + 运行时算术解码字符串；除 SERVER_SCRIPT_CONFIG 外静态无法提取任何标识）",
+      "platforms": "未查到",
+      "platform_quality_note": "平台、音质、动作、更新检查全部未查到",
+      "backends": [
+        {
+          "host": "88.lxmusic.xn--fiqs8s",
+          "method": "未查到",
+          "url_templates": {
+            "config": "头部 SERVER_SCRIPT_CONFIG：apiUrl=https://88.lxmusic.xn--fiqs8s；另有 apiKey、signSalt、fingerprint（有密钥/签名盐，值已略去）"
+          },
+          "headers": "未查到",
+          "body": "未查到",
+          "response": "未查到；配置名 signSalt 可证音乐接口带签名机制，但路径/参数/响应结构均未查到",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "ok",
+              "code": 200
+            }
+          }
+        }
+      ],
+      "actions": [
+        "未查到"
+      ],
+      "update": "未查到",
+      "shared_backends": [
+        "88.lxmusic.xn--fiqs8s 与 jiexiang（lxmusic88 后端）共用；jiexiang 侧已知该域名下至少存在 /lxmusicv3/url/tx/ 与 /lxmusicv4/url/{tx,wy}/ 两套路径，但 lx 源自身是否用同一路径未查到"
+      ],
+      "mergeability": "不可硬合并：除域名与签名配置外协议全部未提取出来"
+    },
+    {
+      "id": "qdy",
+      "name": "全豆要[聚合音源]",
+      "version": "9.3",
+      "author": "全豆要 and Gemini优化 Toskysun去混淆 TZB679兼容性处理",
+      "description": "迭代9.3版本，聚合 星海/溯音/念心/长青/歌一刀专属汽水音乐，多链路自动回退",
+      "homepage": "未查到",
+      "file": "qdy/latest.js",
+      "version_files": [
+        "9.3.js",
+        "latest.js"
+      ],
+      "size_bytes": 31090,
+      "lines": 831,
+      "obfuscation": "可读",
+      "platforms": {
+        "wy": [
+          "24bit",
+          "flac",
+          "320k",
+          "192k",
+          "128k"
+        ],
+        "tx": [
+          "24bit",
+          "flac",
+          "320k",
+          "192k",
+          "128k"
+        ],
+        "kw": [
+          "24bit",
+          "flac",
+          "320k",
+          "192k",
+          "128k"
+        ],
+        "kg": [
+          "24bit",
+          "flac",
+          "320k",
+          "192k",
+          "128k"
+        ],
+        "mg": [
+          "24bit",
+          "flac",
+          "320k",
+          "192k",
+          "128k"
+        ],
+        "qsvip": [
+          "128k",
+          "320k",
+          "flac",
+          "flac24bit"
+        ]
+      },
+      "platform_quality_note": "五平台用 24bit 而非 flac24bit 命名；qsvip 为独立源 id（汽水VIP），动作 musicSearch/musicUrl/lyric",
+      "backends": [
+        {
+          "host": "music-api.gdstudio.xyz",
+          "method": "GET",
+          "url_templates": {
+            "xinghai_main": "https://music-api.gdstudio.xyz/api.php?use_xbridge3=true&loader_name=forest&need_sec_link=1&sec_link_scene=im&theme=light&types=url&source={netease|tencent|kuwo|kugou|migu}&id={id}&br={br}"
+          },
+          "headers": "User-Agent: LX-Music-Mobile；Accept: application/json",
+          "body": "无",
+          "response": "body.url（br 映射 128k->128、192k->192、320k->320、flac->740、flac24bit/24bit->999）",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "ok",
+              "code": 200
+            }
+          }
+        },
+        {
+          "host": "music-dl.sayqz.com",
+          "method": "不发请求：直接返回 URL 字符串",
+          "url_templates": {
+            "xinghai_backup": "https://music-dl.sayqz.com/api/?source={netease|qq|kuwo}&id={id}&type=url&br={quality}"
+          },
+          "headers": "无",
+          "body": "无",
+          "response": "无 JSON 解析；注意 SOURCE_HANDLERS 定义了 xinghaiBackup，但 buildSourceChain 未把它编入 fallback 链（孤儿后端）",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "failed",
+              "code": "RemoteDisconnected"
+            }
+          }
+        },
+        {
+          "host": "api.huibq.com",
+          "method": "GET",
+          "url_templates": {
+            "huibq": "https://api.huibq.com/api/url/{platform}/{id}/{320k|128k}"
+          },
+          "headers": "Content-Type: application/json；X-Request-Key（占位符，未配置，实际会失败）",
+          "body": "无",
+          "response": "code 0->url；1/2/4/5/6 分段报错（与 huibq 源同构）；注意：这是另一 host，不是 huibq 源的 lxmusicapi.onrender.com",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "failed",
+              "code": "RemoteDisconnected"
+            }
+          }
+        },
+        {
+          "host": "api.lingchuan.com",
+          "method": "GET",
+          "url_templates": {
+            "lingchuan": "https://api.lingchuan.com/v1/url?source={platform}&songId={hash ?? songmid}&quality={320k|128k}"
+          },
+          "headers": "Content-Type: application/json；User-Agent 移动端；follow_max 5",
+          "body": "无",
+          "response": "code 200->url；403/429/500 分段报错（与 ikun 源同构）",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "failed",
+              "code": "RemoteDisconnected"
+            }
+          }
+        },
+        {
+          "host": "oiapi.net",
+          "method": "GET",
+          "url_templates": {
+            "suyin_tx": "https://oiapi.net/api/QQ_Music?key=（有密钥，值已略去）&type=json&br={br}&mid|songid={id}",
+            "suyin_wy": "https://oiapi.net/api/Music_163?id={songmid|id}",
+            "suyin_kw": "https://oiapi.net/api/Kuwo?msg={keyword}&n=1&br={br}",
+            "suyin_mg": "https://api.xcvts.cn/api/music/migu?gm={keyword}&n=1&num=1&type=json（溯音咪咕实际走 xcvts，见下条）"
+          },
+          "headers": "无",
+          "body": "无",
+          "response": "QQ：res.music 或 res.url（br 按音质取 7/5/4/3/2/1，失败时降级重试）；163：code 0 + data[0].url；酷我：data.url（按歌名搜索+信息匹配校验）；咪咕：code 200 + musicInfo（注意字段为 musicInfo，与 huanyin 的 music_url 不同，需核实）",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "ok",
+              "code": 200
+            }
+          }
+        },
+        {
+          "host": "api.xcvts.cn",
+          "method": "GET",
+          "url_templates": {
+            "suyin_mg": "https://api.xcvts.cn/api/music/migu?gm={keyword}&n=1&num=1&type=json"
+          },
+          "headers": "无",
+          "body": "无",
+          "response": "code 200 + musicInfo（字段名与 huanyin 的 music_url 有出入，需核实）",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "ok",
+              "code": 200
+            }
+          }
+        },
+        {
+          "host": "175.27.166.236",
+          "method": "GET（直接返回 URL 字符串）",
+          "url_templates": {
+            "changqing_tx": "http://175.27.166.236/kgqq/qq.php?type=mp3&id={id}&level={level}",
+            "changqing_wy": "http://175.27.166.236/wy/wy.php?type=mp3&id={id}&level={level}"
+          },
+          "headers": "无",
+          "body": "无",
+          "response": "无 JSON 解析；level 由 qualityToNetease 映射",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "warn",
+              "code": 403
+            }
+          }
+        },
+        {
+          "host": "musicapi.haitangw.net",
+          "method": "GET（直接返回 URL 字符串）",
+          "url_templates": {
+            "changqing_kw": "https://musicapi.haitangw.net/music/kw.php?type=mp3&id={id}&level={level}"
+          },
+          "headers": "无",
+          "body": "无",
+          "response": "无 JSON 解析",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "warn",
+              "code": 403
+            }
+          }
+        },
+        {
+          "host": "music.haitangw.cc",
+          "method": "GET（直接返回 URL 字符串）",
+          "url_templates": {
+            "changqing_kg": "https://music.haitangw.cc/kgqq/kg.php?type=mp3&id={id}&level={level}",
+            "changqing_mg": "https://music.haitangw.cc/musicapi/mg.php?type=mp3&id={id}&level={level}"
+          },
+          "headers": "无",
+          "body": "无",
+          "response": "无 JSON 解析",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "warn",
+              "code": 403
+            }
+          }
+        },
+        {
+          "host": "music.nxinxz.com",
+          "method": "GET（直接返回 URL 字符串）",
+          "url_templates": {
+            "nianxin_tx": "https://music.nxinxz.com/kgqq/tx.php?id={id}&level={level}&type=mp3",
+            "nianxin_wy": "http://music.nxinxz.com/wy.php?id={id}&level={level}&type=mp3",
+            "nianxin_kw": "http://music.nxinxz.com/kw.php?id={id}&level={level}&type=mp3",
+            "nianxin_kg": "https://music.nxinxz.com/kgqq/kg.php?id={id}&level={level}&type=mp3",
+            "nianxin_mg": "http://music.nxinxz.com/mg.php?id={id}&level={level}&type=mp3"
+          },
+          "headers": "无",
+          "body": "无",
+          "response": "无 JSON 解析",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "ok",
+              "code": 200
+            }
+          }
+        },
+        {
+          "host": "api.vsaa.cn",
+          "method": "GET（https 优先，失败回退 http）",
+          "url_templates": {
+            "qishui_search": "https://api.vsaa.cn/api/music.qishui.vip?act=search&keywords={keyword}&page={page}&pagesize={pageSize}&type=music",
+            "qishui_song": "https://api.vsaa.cn/api/music.qishui.vip?act=song&id={songId}&quality={quality}",
+            "qishui_lyric": "同 song 接口取 data.lyric"
+          },
+          "headers": "无",
+          "body": "无",
+          "response": "search：data.lists[]/data.total；song：data.url（有 ekey 时再 POST proxy.qishui.vsaa.cn/qishui/proxy {url, key, filename, ext} -> code 200 + url 解密）；lyric：data.lyric",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "failed",
+              "code": "RemoteDisconnected"
+            }
+          }
+        },
+        {
+          "host": "proxy.qishui.vsaa.cn",
+          "method": "POST",
+          "url_templates": {
+            "qishui_proxy": "https://proxy.qishui.vsaa.cn/qishui/proxy"
+          },
+          "headers": "无",
+          "body": "JSON {url, key: ekey, filename, ext}",
+          "response": "code 200 + url",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "failed",
+              "code": "RemoteDisconnected"
+            }
+          }
+        }
+      ],
+      "actions": [
+        "musicUrl（wy/tx/kw/kg/mg）；musicSearch/musicUrl/lyric（qsvip 汽水VIP）"
+      ],
+      "update": "未查到（无更新检查）",
+      "shared_backends": [
+        "music-api.gdstudio.xyz 与 xinghai、jiexiang 共用；oiapi.net 与 helloworld、jiexiang 共用；api.xcvts.cn 与 huanyin、jiexiang 共用；music-dl.sayqz.com 与 huanyin 共用；175.27.166.236 / music.haitangw.cc / musicapi.haitangw.net / music.nxinxz.com 与 jiexiang 的长青/念心直链共用；api.vsaa.cn 与 jiexiang（汽水VIP）共用"
+      ],
+      "mergeability": "可合并：除 api.huibq.com（key 占位符未配置，实际不可用，应排除）外全部后端协议已明确；fallback 策略（前 3 并发、剩余顺序）可直接参考"
+    },
+    {
+      "id": "sixyin",
+      "name": "六音音源",
+      "version": "v1.2.1",
+      "author": "六音",
+      "description": "v1.2.1 如失效请前往 www.sixyin.com 下载最新版本",
+      "homepage": "www.sixyin.com",
+      "file": "sixyin/latest.js",
+      "version_files": [
+        "1.2.0.js",
+        "1.2.1.js",
+        "latest.js"
+      ],
+      "size_bytes": 333015,
+      "lines": 11,
+      "obfuscation": "完全混淆（_0x 字符串表 + RC4 式解码；头注释含 @preserve）",
+      "platforms": "未查到",
+      "platform_quality_note": "头注释含 @netease MUSIC_U=（空，待用户填）与 @tencent ts_last=y.qq.com/n/ryqq/album（空，待用户填），即需用户在头注释填入网易/QQ Cookie 才能解锁对应平台高音质；但平台列表与音质值本身均加密，未查到",
+      "backends": [
+        {
+          "host": "未查到（推测 sixyin.com 相关 + 网易/QQ 官方接口，但无证据，不写入事实）",
+          "method": "未查到",
+          "url_templates": {},
+          "headers": "头注释 Cookie 机制（@netease/@tencent，值为空，需用户填）",
+          "response": "未查到；字符串碎片仅见 'yin.c'、'.com'、'o.cn/'、'/api/'、'http:'",
+          "probe": {}
+        }
+      ],
+      "actions": [
+        "musicUrl（出现 5 次，确认）；其余未查到"
+      ],
+      "update": "未查到（updateAlert/inited 均未检出明文，可能经解码调用）",
+      "shared_backends": [
+        "无法确认"
+      ],
+      "mergeability": "不可硬合并：协议全部未提取出来"
+    },
+    {
+      "id": "xinghai",
+      "name": "星海音乐源",
+      "version": "v3.2.20",
+      "author": "万去了了 / 科学大魔王",
+      "description": "GDAPI | 聚合 | ChKSz API | 全平台支持 24bit FLAC，网易、酷狗、QQ 最高支持母带",
+      "homepage": "https://zddyr.top/",
+      "file": "xinghai/latest.js",
+      "version_files": [
+        "3.2.20.js",
+        "latest.js"
+      ],
+      "version_note_2026-11-30": "v3.2.20：主 API 域名由 yy.zddyr.top 改为 yy1.zddyr.top（避开部分地区 DNS 拦截），原域名降为备用，网络失败或 5xx 时自动回退；令牌请求与取链请求均走该回退；另新增启动域名连通性日志与更新服务失败提示",
+      "size_bytes": 38858,
+      "lines": 957,
+      "obfuscation": "可读",
+      "platforms": {
+        "wy": [
+          "128k",
+          "320k",
+          "flac",
+          "hires",
+          "atmos",
+          "master"
+        ],
+        "tx": [
+          "128k",
+          "192k",
+          "320k",
+          "flac",
+          "hires",
+          "atmos",
+          "atmos_plus",
+          "master"
+        ],
+        "kw": [
+          "128k",
+          "320k",
+          "flac",
+          "hires",
+          "atmos",
+          "master"
+        ],
+        "kg": [
+          "128k",
+          "320k",
+          "flac",
+          "hires",
+          "atmos",
+          "master"
+        ],
+        "mg": [
+          "128k",
+          "320k",
+          "flac"
+        ],
+        "qs": [
+          "128k",
+          "320k",
+          "flac",
+          "spatial",
+          "hires"
+        ]
+      },
+      "platform_quality_note": "qs 为汽水音乐；kw 高音质受限：KW_DECRYPT_PROXY.url 为空、allowEncryptedLossless=false，加密无损无法解密",
+      "backends": [
+        {
+          "host": "yy1.zddyr.top",
+          "method": "GET",
+          "url_templates": {
+            "backend": "https://yy1.zddyr.top/lx/api/?source={source}&songmid={id}&quality={quality}&…（kg 另附 albumId/mainHash/hash；其余附 name/singer/interval/albumName）；备用 https://yy.zddyr.top/lx/api/（主域名网络失败或 5xx 时重试一次，v3.2.20 起）",
+            "version": "https://yy1.zddyr.top/lx/versionh2.php?ver={version}"
+          },
+          "headers": "User-Agent（httpFetch 默认）",
+          "body": "无",
+          "response": "聚合：code 200 + url（403 则标记 backendAggBlocked 屏蔽聚合）；版本：update_url/changelog/version -> updateAlert",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "ok",
+              "code": 200
+            }
+          }
+        },
+        {
+          "host": "zrcdy.dpdns.org",
+          "method": "GET",
+          "url_templates": {
+            "backend": "https://zrcdy.dpdns.org/lx/api/api.php（同 yy.zddyr.top 参数）",
+            "version": "https://zrcdy.dpdns.org/lx/versionh2.php?ver={version}"
+          },
+          "headers": "同上",
+          "body": "无",
+          "response": "同上（备用聚合与备用版本检查，Promise.any 取先到者）",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "ok",
+              "code": 200
+            }
+          }
+        },
+        {
+          "host": "music-api.gdstudio.xyz",
+          "method": "GET",
+          "url_templates": {
+            "wy": "https://music-api.gdstudio.xyz/api.php?use_xbridge3=true&loader_name=forest&need_sec_link=1&sec_link_scene=im&theme=light&types=url&source=netease&id={id}&br={br}"
+          },
+          "headers": "User-Agent: LX-Music-Mobile",
+          "body": "无",
+          "response": "body.url；hires 失败时 br=740 再试一次",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "ok",
+              "code": 200
+            }
+          }
+        },
+        {
+          "host": "api.chksz.com",
+          "method": "GET",
+          "url_templates": {
+            "tx": "https://api.chksz.com/api/qq_music?mid={songmid}&size={size}&type=json&apikey=（有密钥，值已略去）",
+            "wy": "https://api.chksz.com/api/163_music?id={id}&level={level}&apikey=（有密钥，值已略去）"
+          },
+          "headers": "User-Agent: LX-Music-Mobile",
+          "body": "无",
+          "response": "QQ：code 200 + url；网易：code 200 + data.url/data.picUrl；仅当 CHKSZ_CONFIG.apikey 非空时启用",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "ok",
+              "code": 200
+            }
+          }
+        },
+        {
+          "host": "mobi.kuwo.cn / nmobi.kuwo.cn / anymatch.kuwo.cn / m.kuwo.cn",
+          "method": "GET",
+          "url_templates": {
+            "kw_local": "酷我官方 mobi.s convert_url_with_sign（同 helloworld 的 nmobi 模板）及 m.kuwo.cn/newh5/singles/songinfoandlrc?musicId={rid} 取歌词封面"
+          },
+          "headers": "酷我官方 UA（KW_UA_MOBI/WEB）",
+          "body": "无",
+          "response": "kwGetUrlLocal：url + lrc + album_pic；加密无损需解密代理（未配置，故高音质受限）",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "warn",
+              "code": 404
+            }
+          }
+        }
+      ],
+      "actions": [
+        "musicUrl + lyric + pic（声明三者；lyric/pic 由 musicUrl 时缓存的 extraCache 提供，非独立请求）"
+      ],
+      "update": "有：主/备两个 versionh2.php 查更新，Promise.any，响应含 update_url 即发 updateAlert",
+      "shared_backends": [
+        "yy.zddyr.top 与 helloworld、jiexiang 共用；zrcdy.dpdns.org 与 jiexiang 共用；music-api.gdstudio.xyz 与 jiexiang、qdy 共用；api.chksz.com（.com）与 jiexiang 的 api.chksz.top（.top）疑似同一服务不同部署，需核实；酷我官方域名与 helloworld、jiexiang 共用"
+      ],
+      "mergeability": "可合并：全部后端协议已明确；其“kw 先本地直连、wy/tx 先 ChKsZ 再聚合再 GD”的分平台顺序可直接参考"
+    },
+    {
+      "id": "yuningxi",
+      "name": "lx-玉宁熙-Pro",
+      "version": "v1.2.2",
+      "author": "ynx(2363768762)",
+      "description": "不出意外的话 最后一版 有缘再见；最后更新 2026.8.6 适配lxmusic 双端通用；公益音源,切勿短时间批量下载；QQ音乐填写key最高 臻品母带 不填最高SQ无损音质；网易云最高 超清母带；酷狗最高 蝰蛇超清；酷我最高 FLAC无损；咪咕最高 128k(运气好可以hires)",
+      "homepage": "https://gitee.com/Myn_1/Mao_Yuna/raw/MYN_update/lx-music/lx-玉宁熙.js",
+      "file": "yuningxi/latest.js",
+      "version_files": [
+        "1.2.2.js",
+        "latest.js"
+      ],
+      "size_bytes": 147347,
+      "lines": 28,
+      "obfuscation": "完全混淆（_0x 字符串表 + 运行时洗牌；但头部配置区可读）",
+      "platforms": {
+        "tx": "未查到音质（MUSIC_QUALITY['tx'] 引用确认平台存在）",
+        "wy": "未查到音质",
+        "kw": "未查到音质",
+        "kg": "未查到音质",
+        "mg": "未查到音质"
+      },
+      "platform_quality_note": "平台 id 由 Q['tx']/Q['wy']/Q['kw'] 与 kg/mg 的 MUSIC_QUALITY 引用确认；音质值在 MUSIC_QUALITY=K 中，K 为解码后赋值，未查到",
+      "backends": [
+        {
+          "host": "api-v2.yuafeng.cn",
+          "method": "未查到（路径/参数/响应均加密）",
+          "url_templates": {
+            "register": "去 http://api-v2.yuafeng.cn 注册取 KEY（免费）"
+          },
+          "headers": "YuNingXi KEY（配置区 const YuNingXi=''，默认为空，需用户填）",
+          "response": "未查到",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "failed",
+              "code": "TimeoutError"
+            }
+          }
+        },
+        {
+          "host": "ynx.de5.net",
+          "method": "未查到",
+          "url_templates": {
+            "alt": "http://ynx.de5.net/API/lx-ynx.php?APIKEY=（有密钥，值已略去）"
+          },
+          "headers": "APIKEY（有密钥，值已略去）",
+          "body": "未查到",
+          "response": "未查到",
+          "probe": {
+            "probe_2026-11-07": {
+              "status": "failed",
+              "code": "RemoteDisconnected"
+            }
+          }
+        }
+      ],
+      "actions": [
+        "musicUrl（确认有 inited 与 request 处理；其余未查到）"
+      ],
+      "update": "未查到",
+      "shared_backends": [
+        "api-v2.yuafeng.cn 与 jiexiang（玉宁熙后端）共用"
+      ],
+      "mergeability": "不可硬合并：音乐接口协议未提取出来；仅知 key 注册入口与备用地址"
+    }
+  ],
+  "backend_groups": [
+    {
+      "host": "103.79.184.97",
+      "kind": "HYWmusic 服务（IP 直连，https）",
+      "used_by": [
+        "hyw（主）",
+        "helloworld（kg/tx/wy 各一后端）",
+        "jiexiang（HYWmusic 后端）"
+      ],
+      "platforms": [
+        "kw",
+        "tx",
+        "wy",
+        "mg",
+        "qs",
+        "bili",
+        "ytb",
+        "xm",
+        "kg"
+      ],
+      "protocol": "明确：GET /api/music/url?source&songId&quality&key + GET /api/music/info?action=lyric|pic + GET /api/releases 查更新；code 200->url",
+      "probe": {
+        "probe_2026-11-07": {
+          "status": "ok",
+          "code": 200
+        }
+      },
+      "tier": "A 可直接用"
+    },
+    {
+      "host": "yy.zddyr.top",
+      "kind": "星海聚合主后端",
+      "used_by": [
+        "xinghai（主）",
+        "helloworld（kg/tx/wy/mg 各一后端）",
+        "jiexiang（星海主后端 ×5 平台）"
+      ],
+      "platforms": [
+        "tx",
+        "wy",
+        "kw",
+        "kg",
+        "mg",
+        "qs"
+      ],
+      "protocol": "明确：GET /lx/api/?source&songmid&quality(+name/singer/albumName 等）-> code 200 + url；GET /lx/versionh2.php?ver 查更新。注意 source 参数值各源写法不一（星海源内 tx->qq、wy->wy；jiexiang 用 qq/netease；helloworld 用 kg/tx/wy/migu），合并时以实测为准",
+      "probe": {
+        "probe_2026-11-07": {
+          "status": "ok",
+          "code": 200
+        }
+      },
+      "tier": "A 可直接用"
+    },
+    {
+      "host": "zrcdy.dpdns.org",
+      "kind": "星海聚合备用后端",
+      "used_by": [
+        "xinghai（备）",
+        "jiexiang（星海备后端 ×5 平台）"
+      ],
+      "platforms": [
+        "tx",
+        "wy",
+        "kw",
+        "kg",
+        "mg"
+      ],
+      "protocol": "明确：GET /lx/api/api.php，同 yy.zddyr.top 参数；版本检查同路径",
+      "probe": {
+        "probe_2026-11-07": {
+          "status": "ok",
+          "code": 200
+        }
+      },
+      "tier": "A 可直接用"
+    },
+    {
+      "host": "musicserver.haitangw.cc",
+      "kind": "海棠 resolve-url 服务",
+      "used_by": [
+        "helloworld（kw/kg/tx/wy）",
+        "jiexiang（长青海棠/海棠API 等后端）"
+      ],
+      "platforms": [
+        "kw",
+        "kg",
+        "tx",
+        "wy"
+      ],
+      "protocol": "明确：POST /v1/music/resolve-url {source, rid, level} -> data.url；level 按平台映射（standard/exhigh/lossless/hires/atmos/master/clear 等）",
+      "probe": {
+        "probe_2026-11-07": {
+          "status": "warn",
+          "code": 404
+        }
+      },
+      "tier": "A 可直接用"
+    },
+    {
+      "host": "yinyue.haitangw.net / music.haitangw.cc / musicapi.haitangw.net",
+      "kind": "海棠/长青系 php 直链家族（三个子域名）",
+      "used_by": [
+        "changqing（yinyue 全平台直链）",
+        "qdy（长青模板：musicapi.haitangw.net kw、music.haitangw.cc kg/mg）",
+        "jiexiang（长青直链/长青海棠/海棠API）"
+      ],
+      "platforms": [
+        "kw",
+        "kg",
+        "tx",
+        "wy",
+        "mg"
+      ],
+      "protocol": "明确：GET 各平台 php 直链 ?type=mp3&id&level -> 返回 URL 字符串本身（无 JSON）；level 由 qualityToNetease/_dab 映射（standard/exhigh/lossless）",
+      "probe": {
+        "yinyue.haitangw.net": {
+          "probe_2026-11-07": {
+            "status": "ok",
+            "code": 200
+          }
+        },
+        "music.haitangw.cc": {
+          "probe_2026-11-07": {
+            "status": "warn",
+            "code": 403
+          }
+        },
+        "musicapi.haitangw.net": {
+          "probe_2026-11-07": {
+            "status": "warn",
+            "code": 403
+          }
+        }
+      },
+      "tier": "A 可直接用"
+    },
+    {
+      "host": "175.27.166.236",
+      "kind": "长青/念心直链裸 IP（http 明文；另有 :8928 酷我流媒体）",
+      "used_by": [
+        "qdy（长青模板 tx/wy）",
+        "jiexiang（长青直链、念心直链、酷我流媒体）"
+      ],
+      "platforms": [
+        "tx",
+        "wy",
+        "kw",
+        "kg",
+        "mg"
+      ],
+      "protocol": "明确：GET php 直链 ?type=mp3&id&level -> 返回 URL 字符串本身；酷我流媒体 http://175.27.166.236:8928/kwstream?id&level 返回二进制音频流（jiexiang 备注：atmos/atmos_plus/master 返回 200，其余音质返回 400，但 URL 本身即为可播放地址）",
+      "probe": {
+        "probe_2026-11-07": {
+          "status": "warn",
+          "code": 403
+        }
+      },
+      "tier": "A 可直接用（注意 http 明文）"
+    },
+    {
+      "host": "music.nxinxz.com",
+      "kind": "念心直链",
+      "used_by": [
+        "qdy（念心模板全平台）",
+        "jiexiang（念心直链/念心KG/念心酷狗）"
+      ],
+      "platforms": [
+        "tx",
+        "wy",
+        "kw",
+        "kg",
+        "mg"
+      ],
+      "protocol": "明确：GET 各平台 php 直链 ?id&level&type=mp3 -> 返回 URL 字符串本身",
+      "probe": {
+        "probe_2026-11-07": {
+          "status": "ok",
+          "code": 200
+        }
+      },
+      "tier": "A 可直接用"
+    },
+    {
+      "host": "lxmusicapi.onrender.com",
+      "kind": "Huibq 服务",
+      "used_by": [
+        "huibq（主）",
+        "jiexiang（Huibq 后端）"
+      ],
+      "platforms": [
+        "kw",
+        "kg",
+        "tx",
+        "wy",
+        "mg"
+      ],
+      "protocol": "明确：GET /url/{source}/{id}/{quality} + X-Request-Key（有密钥，值已略去）；code 0->url，1/2/4/5/6 分段报错",
+      "probe": {
+        "probe_2026-11-07": {
+          "status": "ok",
+          "code": 200
+        }
+      },
+      "tier": "A 可直接用"
+    },
+    {
+      "host": "api.music.lerd.dpdns.org",
+      "kind": "聚合API（Cloudflare Worker 风格）",
+      "used_by": [
+        "juhe（主）",
+        "jiexiang（聚合API 后端 ×5 平台）"
+      ],
+      "platforms": [
+        "tx",
+        "wy",
+        "kw",
+        "kg",
+        "mg"
+      ],
+      "protocol": "明确：先 GET /init.conf 取 sources 定义与 update，再 POST /{source} JSON(info) -> code 200->data.url / 303 二次校验；juhe 的 init.conf 机制可直接借用到合并版",
+      "probe": {
+        "probe_2026-11-07": {
+          "status": "ok",
+          "code": 200
+        }
+      },
+      "tier": "A 可直接用"
+    },
+    {
+      "host": "music-dl.sayqz.com",
+      "kind": "星海备 / 音乐下载中转",
+      "used_by": [
+        "huanyin（tx/kw/wy）",
+        "qdy（星海备，定义了但未编入链）"
+      ],
+      "platforms": [
+        "tx",
+        "kw",
+        "wy"
+      ],
+      "protocol": "明确：GET /api/?source={qq|kuwo|netease}&id&type=url&br -> 返回 URL（huanyin 直接当播放地址；qdy 同模板）",
+      "probe": {
+        "probe_2026-11-07": {
+          "status": "failed",
+          "code": "RemoteDisconnected"
+        }
+      },
+      "tier": "A 可直接用"
+    },
+    {
+      "host": "music-api.gdstudio.xyz",
+      "kind": "GDStudio 聚合",
+      "used_by": [
+        "xinghai（wy）",
+        "jiexiang（GDStudio 后端 ×多平台）",
+        "qdy（星海主）"
+      ],
+      "platforms": [
+        "wy",
+        "tx",
+        "kw",
+        "kg",
+        "mg"
+      ],
+      "protocol": "明确：GET /api.php?use_xbridge3=true&loader_name=forest&need_sec_link=1&sec_link_scene=im&theme=light&types=url&source={netease|tencent|kuwo|kugou|migu|qq}&id&br -> body.url",
+      "probe": {
+        "probe_2026-11-07": {
+          "status": "ok",
+          "code": 200
+        }
+      },
+      "tier": "A 可直接用"
+    },
+    {
+      "host": "api.ikunshare.com",
+      "kind": "ikun 服务",
+      "used_by": [
+        "ikun"
+      ],
+      "platforms": [
+        "kw",
+        "wy",
+        "git"
+      ],
+      "protocol": "明确：GET /url?source&songId&quality + X-Request-Key（空）；code 200->url；GET /script/lxmusic?key&checkUpdate={SCRIPT_MD5} 查更新",
+      "probe": {
+        "probe_2026-11-07": {
+          "status": "failed",
+          "code": "RemoteDisconnected"
+        }
+      },
+      "tier": "A 可直接用"
+    },
+    {
+      "host": "c.wwwweb.top",
+      "kind": "ikun 系网易云接口",
+      "used_by": [
+        "helloworld（wy）",
+        "jiexiang（ikun网易云后端）"
+      ],
+      "platforms": [
+        "wy"
+      ],
+      "protocol": "明确：POST /music/url {source: wy, musicId, quality} -> code 200 + url",
+      "probe": {
+        "probe_2026-11-07": {
+          "status": "ok",
+          "code": 200
+        }
+      },
+      "tier": "A 可直接用"
+    },
+    {
+      "host": "tang.api.s01s.cn",
+      "kind": "唐 API（QQ）",
+      "used_by": [
+        "helloworld（tx）",
+        "jiexiang（tang 后端）"
+      ],
+      "platforms": [
+        "tx"
+      ],
+      "protocol": "明确：GET /music_open_api.php?mid -> song_play_url_* 字段按音质取",
+      "probe": {
+        "probe_2026-11-07": {
+          "status": "ok",
+          "code": 200
+        }
+      },
+      "tier": "A 可直接用"
+    },
+    {
+      "host": "api.xcvts.cn",
+      "kind": "xcvts 音乐接口",
+      "used_by": [
+        "huanyin（mg）",
+        "jiexiang（xcvts 后端）",
+        "qdy（溯音咪咕）"
+      ],
+      "platforms": [
+        "mg",
+        "tx"
+      ],
+      "protocol": "部分明确：咪咕 GET /api/music/migu?gm&n&num&type=json -> code 200 + music_url（huanyin）/ musicInfo（qdy，字段名有出入，需核实）；QQ 端点 /api/music/qq?apiKey=…（jiexiang，有密钥，值已略去）未展开",
+      "probe": {
+        "probe_2026-11-07": {
+          "status": "ok",
+          "code": 200
+        }
+      },
+      "tier": "A（咪咕）/ B（QQ）"
+    },
+    {
+      "host": "oiapi.net",
+      "kind": "溯音 API",
+      "used_by": [
+        "helloworld（mg）",
+        "jiexiang（溯音QQ/163/酷我）",
+        "qdy（溯音四平台）"
+      ],
+      "platforms": [
+        "tx",
+        "wy",
+        "kw",
+        "mg"
+      ],
+      "protocol": "明确：GET /api/QQ_Music?key&br&mid|songid -> music|url；/api/Music_163?id -> code 0 + data[].url；/api/Kuwo?msg&n&br -> data.url；/api/MiGu_Music?msg&br&n -> data.url；key（有密钥，值已略去）",
+      "probe": {
+        "probe_2026-11-07": {
+          "status": "ok",
+          "code": 200
+        }
+      },
+      "tier": "A 可直接用"
+    },
+    {
+      "host": "api.vsaa.cn + proxy.qishui.vsaa.cn",
+      "kind": "汽水VIP",
+      "used_by": [
+        "qdy（qsvip）",
+        "jiexiang（汽水VIP 后端）"
+      ],
+      "platforms": [
+        "qsvip（汽水音乐独立源）"
+      ],
+      "protocol": "明确：GET /api/music.qishui.vip?act=search|song&…（https 优先，失败回退 http）；有 ekey 时 POST proxy.qishui.vsaa.cn/qishui/proxy 解密 -> code 200 + url；lyric 同 song 接口取 data.lyric",
+      "probe": {
+        "probe_2026-11-07": {
+          "status": "failed",
+          "code": "RemoteDisconnected"
+        }
+      },
+      "tier": "A 可直接用"
+    },
+    {
+      "host": "api.lingchuan.com",
+      "kind": "聆川",
+      "used_by": [
+        "qdy"
+      ],
+      "platforms": [
+        "wy",
+        "tx",
+        "kw",
+        "kg",
+        "mg"
+      ],
+      "protocol": "明确：GET /v1/url?source&songId&quality -> code 200->url（与 ikun 同构）",
+      "probe": {
+        "probe_2026-11-07": {
+          "status": "failed",
+          "code": "RemoteDisconnected"
+        }
+      },
+      "tier": "A 可直接用"
+    },
+    {
+      "host": "mcp.nianxinxz.com",
+      "kind": "念心 wy.php",
+      "used_by": [
+        "helloworld（wy）"
+      ],
+      "platforms": [
+        "wy"
+      ],
+      "protocol": "明确：GET /share/ceshi/wy.php?id&level -> code 200 + url",
+      "probe": {
+        "probe_2026-11-07": {
+          "status": "warn",
+          "code": 520
+        }
+      },
+      "tier": "A 可直接用"
+    },
+    {
+      "host": "a.aa.cab",
+      "kind": "QQ 关键词搜索",
+      "used_by": [
+        "helloworld（tx）"
+      ],
+      "platforms": [
+        "tx"
+      ],
+      "protocol": "明确：GET /qq.music?msg={keyword}&n=1&type={quality} -> data.music/playUrl/url（按关键词搜歌，非 id 取链）",
+      "probe": {
+        "probe_2026-11-07": {
+          "status": "ok",
+          "code": 200
+        }
+      },
+      "tier": "A 可直接用"
+    },
+    {
+      "host": "api.chksz.com / api.chksz.top",
+      "kind": "ChKsZ（.com 与 .top 疑似同一服务不同部署，需核实）",
+      "used_by": [
+        "xinghai（api.chksz.com）",
+        "jiexiang（api.chksz.top）"
+      ],
+      "platforms": [
+        "tx",
+        "wy"
+      ],
+      "protocol": "部分明确：.com 侧 GET /api/qq_music?mid&size&type=json&apikey / /api/163_music?id&level&apikey -> code 200 + url；.top 侧未逐条展开",
+      "probe": {
+        "api.chksz.com": {
+          "probe_2026-11-07": {
+            "status": "ok",
+            "code": 200
+          }
+        },
+        "api.chksz.top": {
+          "probe_2026-11-07": {
+            "status": "ok",
+            "code": 200
+          }
+        }
+      },
+      "tier": "B 需核实"
+    },
+    {
+      "host": "88.lxmusic.xn--fiqs8s",
+      "kind": "lxmusic88（lx 官方域名）",
+      "used_by": [
+        "lx（主，签名配置）",
+        "jiexiang（lxmusic88 后端）"
+      ],
+      "platforms": [
+        "tx",
+        "wy"
+      ],
+      "protocol": "部分明确：jiexiang 侧已知 /lxmusicv3/url/tx/ 与 /lxmusicv4/url/{tx,wy}/ 两套路径；lx 源自身的路径/参数/响应加密未查到；配置含 apiKey、signSalt、fingerprint（有密钥/签名盐，值已略去）",
+      "probe": {
+        "probe_2026-11-07": {
+          "status": "ok",
+          "code": 200
+        }
+      },
+      "tier": "B 需核实"
+    },
+    {
+      "host": "api.vkeys.cn",
+      "kind": "vkeys",
+      "used_by": [
+        "jiexiang（vkeys、vkeys旧版）"
+      ],
+      "platforms": [
+        "tx"
+      ],
+      "protocol": "未展开：GET /music/tencent/song/link?mid 与 /v2/music/tencent/geturl?mid；响应字段未核实",
+      "probe": {
+        "probe_2026-11-07": {
+          "status": "ok",
+          "code": 200
+        }
+      },
+      "tier": "B 需核实"
+    },
+    {
+      "host": "source.shiqianjiang.cn",
+      "kind": "聆澜",
+      "used_by": [
+        "jiexiang（聆澜后端）"
+      ],
+      "platforms": [
+        "kw",
+        "kg",
+        "mg"
+      ],
+      "protocol": "未展开：GET /api/music/url?source&songId；响应字段未核实",
+      "probe": {
+        "probe_2026-11-07": {
+          "status": "ok",
+          "code": 200
+        }
+      },
+      "tier": "B 需核实"
+    },
+    {
+      "host": "api.yaohud.cn",
+      "kind": "妖狐",
+      "used_by": [
+        "jiexiang（妖狐后端）"
+      ],
+      "platforms": [
+        "tx",
+        "wy",
+        "kw",
+        "kg"
+      ],
+      "protocol": "未展开：GET /api/music/{qq_plus|wyvip|kwvip|kgvip}?id；响应字段未核实",
+      "probe": {
+        "probe_2026-11-07": {
+          "status": "ok",
+          "code": 200
+        }
+      },
+      "tier": "B 需核实"
+    },
+    {
+      "host": "其余 jiexiang 独占小后端",
+      "kind": "柳云 api.liuyunidc.cn、317ak api.317ak.cn、nki api.nki.pw、笒鬼鬼 api.cenguigui.cn、bugpk api.bugpk.com、toubiec wyapi.toubiec.cn、yunmge api.yunmge.com、ygking api.ygking.cn、cyapi cyapi.top、收集聚合、QQ越权、残像、api.canxiang.cn、api.xinghai-backend.cn、api.xinghai.com、cp.chksz.top、gc.kxwa.top",
+      "used_by": [
+        "jiexiang"
+      ],
+      "platforms": [
+        "tx",
+        "wy",
+        "kw",
+        "kg",
+        "mg"
+      ],
+      "protocol": "未逐条展开：清单只记录 host 与后端名；合并时需逐个核实协议后才能纳入",
+      "probe": {},
+      "tier": "B 需逐个核实"
+    },
+    {
+      "host": "m-api.ceseet.me",
+      "kind": "fish 服务",
+      "used_by": [
+        "fish"
+      ],
+      "platforms": [
+        "kw",
+        "tx",
+        "wy",
+        "mg",
+        "kg（平台由质量数组名确认，音质值加密）"
+      ],
+      "protocol": "仅更新地址明确（GET /version.json + SCRIPT_MD5）；音乐接口路径/参数/响应全部加密，未查到",
+      "probe": {
+        "probe_2026-11-07": {
+          "status": "ok",
+          "code": 200
+        }
+      },
+      "tier": "C 不可硬合并"
+    },
+    {
+      "host": "api-v2.yuafeng.cn / ynx.de5.net",
+      "kind": "玉宁熙服务",
+      "used_by": [
+        "yuningxi",
+        "jiexiang（玉宁熙后端）"
+      ],
+      "platforms": [
+        "tx",
+        "wy",
+        "kw",
+        "kg",
+        "mg"
+      ],
+      "protocol": "全部加密未查到；仅知注册入口 api-v2.yuafeng.cn（免费取 KEY）与备用地址 ynx.de5.net/API/lx-ynx.php?APIKEY=…",
+      "probe": {
+        "api-v2.yuafeng.cn": {
+          "probe_2026-11-07": {
+            "status": "failed",
+            "code": "TimeoutError"
+          }
+        },
+        "ynx.de5.net": {
+          "probe_2026-11-07": {
+            "status": "failed",
+            "code": "RemoteDisconnected"
+          }
+        }
+      },
+      "tier": "C 不可硬合并"
+    },
+    {
+      "host": "sixyin.com（推测）",
+      "kind": "六音服务",
+      "used_by": [
+        "sixyin"
+      ],
+      "platforms": [
+        "未查到"
+      ],
+      "protocol": "全部加密未查到；仅知头注释 Cookie 机制（@netease/@tencent，值为空，需用户填）",
+      "probe": {},
+      "tier": "C 不可硬合并"
+    },
+    {
+      "host": "97.64.37.235 + registry.npmjs.org（推测）",
+      "kind": "野花/野草共用后端",
+      "used_by": [
+        "flower",
+        "grass"
+      ],
+      "platforms": [
+        "kw",
+        "wy",
+        "tx",
+        "kg",
+        "mg（flower，据碎片推测）；grass 仅 kw 可确认"
+      ],
+      "protocol": "URL 拼接仅推测（IP 直连 + npm 镜像碎片 + /flower/v1|/grass/v1、/url/、-info/latest），未验证",
+      "probe": {
+        "probe_2026-11-07": {
+          "status": "warn",
+          "code": 403
+        }
+      },
+      "tier": "C 不可硬合并"
+    },
+    {
+      "host": "官方平台直连域名",
+      "kind": "music.163.com / interface3.music.163.com（网易 eapi）、u.y.qq.com / y.qq.com / isure.stream.qqmusic.qq.com / dl.stream.qqmusic.qq.com（QQ）、mobi.kuwo.cn / nmobi.kuwo.cn / m.kuwo.cn / anymatch.kuwo.cn（酷我）、wwwapi.kugou.com / www.kugou.com（酷狗）、app.c.nf.migu.cn / music.migu.cn（咪咕）",
+      "used_by": [
+        "jiexiang（官方接口后端）",
+        "xinghai（酷我本地直连）",
+        "helloworld（酷我 nmobi）"
+      ],
+      "platforms": [
+        "tx",
+        "wy",
+        "kw",
+        "kg",
+        "mg"
+      ],
+      "protocol": "平台原生协议，需 Cookie/签名/设备参数；合并时不建议硬合并，单列说明",
+      "probe": {},
+      "tier": "B/C（需 Cookie/签名，不建议硬合并）"
+    },
+    {
+      "host": "api.huibq.com",
+      "kind": "Huibq 另一部署（仅 qdy 内出现）",
+      "used_by": [
+        "qdy（Huibq 后端）"
+      ],
+      "platforms": [
+        "wy",
+        "tx",
+        "kw",
+        "kg",
+        "mg"
+      ],
+      "protocol": "与 huibq 源同构（GET /api/url/{platform}/{id}/{quality}），但 key 为占位符，未配置，实际不可用；合并时排除",
+      "probe": {
+        "probe_2026-11-07": {
+          "status": "failed",
+          "code": "RemoteDisconnected"
+        }
+      },
+      "tier": "排除"
+    }
+  ],
+  "merge_recommendation": {
+    "dedup_rule": "按“后端 host + 路径 + 参数模板”去重，不按源名去重：同一后端在多个源里出现只留一次；同一 host 不同路径/不同用途（如 yy.zddyr.top 的 /lx/api/ 与 /lx/versionh2.php）算不同条目；同一后端在不同源里参数名不同（如星海聚合的 source=qq/netease/wy/migu）要先实测归一，不能只看名字",
+    "tier_A_directly_usable": [
+      "103.79.184.97（HYWmusic /api/music/url + /api/music/info + /api/releases）",
+      "yy1.zddyr.top（主）+ yy.zddyr.top（备）+ zrcdy.dpdns.org（星海聚合 /lx/api/，主备）",
+      "musicserver.haitangw.cc（POST /v1/music/resolve-url）",
+      "海棠/长青/念心 php 直链家族（yinyue.haitangw.net、music.haitangw.cc、musicapi.haitangw.net、music.nxinxz.com、175.27.166.236）",
+      "lxmusicapi.onrender.com（Huibq /url/{source}/{id}/{quality}）",
+      "api.music.lerd.dpdns.org（聚合API：init.conf + POST /{source}）",
+      "music-dl.sayqz.com（直返 URL 字符串）",
+      "music-api.gdstudio.xyz（GDStudio /api.php）",
+      "api.ikunshare.com（ikun /url）",
+      "c.wwwweb.top（POST /music/url）",
+      "tang.api.s01s.cn（QQ music_open_api.php）",
+      "api.xcvts.cn（咪咕；QQ 端点除外）",
+      "oiapi.net（溯音四平台）",
+      "api.vsaa.cn + proxy.qishui.vsaa.cn（汽水VIP search/song/lyric）",
+      "api.lingchuan.com（聆川 /v1/url）",
+      "mcp.nianxinxz.com（wy.php）",
+      "a.aa.cab（QQ 关键词搜索）",
+      "mobi.kuwo.cn/nmobi.kuwo.cn（酷我官方 convert_url_with_sign，有限）"
+    ],
+    "tier_A_note": "以上 Tier A 是“协议已明确、可直接写进合并版 fallback 路由”的后端，也是可用于写混淆版合并源的后端——混淆版与可读版同源，只是编码形态不同，能写进可读版的才能写进混淆版",
+    "tier_B_verify_first": [
+      "api.chksz.top（jiexiang 侧）与 api.chksz.com（xinghai 侧）是否为同一服务、参数是否一致",
+      "88.lxmusic.xn--fiqs8s 的 v3/v4 路径与响应结构",
+      "api.vkeys.cn、source.shiqianjiang.cn（聆澜）、api.yaohud.cn（妖狐）及 jiexiang 其余独占小后端",
+      "api.xcvts.cn 的 QQ 端点",
+      "官方平台直连链路（需 Cookie/签名，建议不纳入或单列）"
+    ],
+    "tier_C_cannot_merge_hard": [
+      "fish：m-api.ceseet.me 音乐接口协议未提取（仅更新地址明确）",
+      "lx：88.lxmusic.xn--fiqs8s 签名接口协议未提取（仅域名与签名配置明确）",
+      "sixyin：全部协议未提取（仅知 Cookie 机制与 sixyin.com）",
+      "yuningxi：api-v2.yuafeng.cn / ynx.de5.net 协议未提取（仅知注册入口与备用地址）",
+      "flower/grass：97.64.37.235 + npm 镜像的 URL 拼接仅推测，未验证"
+    ],
+    "tier_C_note": "Tier C 只能在清单里注明来源与已知 host，不能把 URL 模板写进合并版；如需纳入，必须先解密/抓包核实或找作者要可读版。混淆不能替代协议提取：缺失的协议混淆也变不出来",
+    "other_notes": [
+      "音质命名先归一化：flac24bit 与 24bit 同指 24bit FLAC；192k、hires、atmos、atmos_plus、master、spatial 按后端能力逐一映射，不要只按名字透传",
+      "两种返回形态要分开处理：① fetch 取 JSON（code->url/data.url）；② 直接返回 URL 字符串（changqing、qdy 长青/念心模板、huanyin tx/kw/wy、qdy 星海备、175.27.166.236 直链），由洛雪客户端当播放地址请求",
+      "Cookie 依赖：jiexiang 的 tx/wy 高音质与 sixyin 的网易/QQ 高音质需用户在头注释填 Cookie（@tx_cookie/@wy_cookie、@netease/@tencent）；合并版要保留 parseHeader 机制或降级到无 Cookie 的基准音质",
+      "密钥复用风险：HYW CARD_KEY、Huibq X-Request-Key、oiapi key、ChKsZ apikey、cyapi apikey、lx apiKey+signSalt 均为他人服务共享密钥；合并版复用即复用他人密钥，密钥失效会连带失效，清单中值已略去，不要把自己的 key 写进去",
+      "更新机制只留一个：各源更新检查有 6 种以上（kstore JSON、m-api.ceseet.me version.json、HYW /api/releases、ikun /script/lxmusic、星海 versionh2.php、juhe init.conf 内 update）；合并版建议只保留一种（如 GitHub raw 版本文件或沿用 lerd init.conf 机制），不要全抄",
+      "qdy 的两个坑：① api.huibq.com 的 key 为占位符，未配置，实际不可用，合并时排除；② 星海备（music-dl.sayqz.com）在 qdy 内定义了但未编入 fallback 链，是孤儿后端，合并时按 huanyin 的用法重新接入，不要照抄 qdy 的链",
+      "helloworld 的 CONFIG 结构本身就是合并形态（一个平台挂多个后端顺序试 + 音质降级链 + 缓存），建议作为合并版可读源码的骨架；jiexiang 的 93 个命名后端是去重后最全的后端清单来源，但其中小后端与官方直连链路需逐个核实",
+      "混淆版发布要求（用户已定）：最终交付除可读合并源码外，还要一份混淆/压缩后的 latest.js 作为实际发布文件；混淆方式与原项目类似（字符串加密、变量名混淆），但不能破坏 globalThis.lx 注册和 @name/@version/@author 注释头（@preserve 头注释要保留）。落实要点：① 混淆工具必须白名单保留头注释（@preserve）与 lx 注册标识（globalThis.lx、EVENT_NAMES、request/on/send、inited/updateAlert 等保持明文，原项目混淆源即如此）；② 混淆版由可读版经构建脚本生成，不手改，两版同构、可互相校验；③ 只有 Tier A（协议已明确）的后端才能写进混淆版，Tier C 的后端因协议本身未提取，混淆也变不出来；④ 去重在可读版完成（同一后端只留一次），混淆版只是同一内容的编码形态，不是去重手段；⑤ 合并源 @name 用“音乐源”（用户已定）"
+    ]
+  }
+}

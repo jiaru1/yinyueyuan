@@ -1,7 +1,9 @@
 # 洛雪音乐源去重合并清单（inventory）
 
-> 上游：<https://github.com/pdone/lx-music-source>，commit `000578ddca4a676012cf735abdc3489efdc67c74`（2026-10-29，Adapt availability report to dark mode）。
-> 分析日期：2026-11-07。本地克隆：`~/workspace/lx-music-source-upstream`。
+> 上游：<https://github.com/pdone/lx-music-source>，commit `65d3b23c0ba356cb3117979a53493ab9f7473c46`（2026-11-30，星海源 v3.2.18 → v3.2.20）。
+> 分析日期：2026-11-07（lx 下架一节 2026-11-23 周检补充；星海域名一节 2026-11-30 周检补充）。本地克隆：`~/workspace/lx-music-source-upstream`。
+> 2026-11-30 周检：上游自 2026-11-23 检查后仅新增提交 65d3b23（星海 v3.2.20）；其余 18 个源的 VERSIONS 与 latest.js 哈希均未变。合并版 v1.0.3：星海聚合主域名改为 yy1.zddyr.top，原 yy.zddyr.top 降为备用（网络失败或 5xx 时自动回退），后端仍为 49 个。
+> 2026-11-23 周检：上游自 2026-11-16 检查后仅新增提交 07dca95（下架 lx）；其余 19 个源的 VERSIONS 与 latest.js 哈希均未变。合并版 v1.0.2 仅更新上游同步记录与说明，后端无变化。
 > 本文件只做分析：**未修改任何上游文件，未建仓库，未生成合并版 js**。机器可读版见同目录 `inventory.json`（内容与本文件一致）。
 
 ## 用户已定的两点要求（记入结论）
@@ -147,6 +149,7 @@
 - 后端：唯一明文是头部 `SERVER_SCRIPT_CONFIG`：`apiUrl=https://88.lxmusic.xn--fiqs8s`（探测 ok 200），另有 `apiKey`、`signSalt`、`fingerprint`（有密钥/签名盐，值已略去）。即音乐接口走该域名 + 签名机制（配置名 `signSalt` 可证），但路径/参数/响应结构均未查到。
 - 与他源重复：`88.lxmusic.xn--fiqs8s` 与 jiexiang（lxmusic88 后端）共用；jiexiang 侧已知该域名下至少存在 `/lxmusicv3/url/tx/` 与 `/lxmusicv4/url/{tx,wy}/` 两套路径，但 lx 源自身是否用同一路径未查到。
 - 合并结论：**不可硬合并**，除域名与签名配置外协议全部未提取出来。
+- **2026-11-22 上游已下架 lx**（commit `07dca95`，删除 `lx/` 整个目录、VERSIONS 里的 `lx` 项与 README 导入链接，并在 README 顶部加安全告警）：其 latest.js v5–v7 在具备 Node require 的宿主中加载时会请求 `child_process` 并执行 `shutdown` 强制关机，上游已复现确认（issue #16）。合并版从未纳入 lx 后端，不受影响；已导入上游 lx 源的用户应按上游 README 警告立即在客户端删除该音源。
 
 ### 13. qdy — 全豆要[聚合音源] 9.3
 
@@ -176,12 +179,13 @@
 - 与他源重复：无法确认。
 - 合并结论：**不可硬合并**，协议全部未提取出来。
 
-### 15. xinghai — 星海音乐源 v3.2.15
+### 15. xinghai — 星海音乐源 v3.2.20
 
-- 作者：万去了了 / 科学大魔王；描述：GDAPI | 聚合 | ChKSz API | 全平台支持 24bit FLAC，网易、酷狗、QQ 最高支持母带；主页 <https://zddyr.top/>。文件 `xinghai/latest.js`（另有 `2.3.15.js`），38,858 字节，957 行，**可读**。
+- 作者：万去了了 / 科学大魔王；描述：GDAPI | 聚合 | ChKSz API | 全平台支持 24bit FLAC，网易、酷狗、QQ 最高支持母带；主页 <https://zddyr.top/>。文件 `xinghai/latest.js`（另有 `3.2.20.js`），约 40KB，**可读**。
+- 2026-11-30 周检补充（v3.2.18 → v3.2.20）：主 API 域名由 `yy.zddyr.top` 改为 `yy1.zddyr.top`（避开部分地区 DNS 拦截），原域名降为备用；新增 `requestWithFallback`（主域名网络失败或 5xx 时对备用域名重试一次，只作用于主 API 域名请求）；令牌请求（`/lx/api/token.php`）与取链请求（`/lx/api/`）均走该回退；另新增启动域名连通性日志与更新服务失败提示。路径、SOURCE_MAP、音质、403 屏蔽逻辑不变。
 - 平台与音质：wy `128k/320k/flac/hires/atmos/master`；tx `128k/192k/320k/flac/hires/atmos/atmos_plus/master`；kw `128k/320k/flac/hires/atmos/master`；kg 同 kw；mg `128k/320k/flac`；qs（汽水音乐）`128k/320k/flac/spatial/hires`。kw 高音质受限：`KW_DECRYPT_PROXY.url` 为空、`allowEncryptedLossless=false`，加密无损无法解密。
 - 后端：
-  - 主聚合 `yy.zddyr.top`（探测 ok 200）：`GET https://yy.zddyr.top/lx/api/?source={source}&songmid={id}&quality={quality}&…`（`SOURCE_MAP: tx→qq, mg→migu, kw→kw, kg→kg, qs→qs`；wy 无映射故传 `wy`；kg 另附 `albumId/mainHash/hash`，其余附 `name/singer/interval/albumName`）→ `code 200 + url`（403 则标记 `backendAggBlocked` 屏蔽聚合）。版本检查：`GET https://yy.zddyr.top/lx/versionh2.php?ver={version}`。
+  - 主聚合 `yy1.zddyr.top`（v3.2.20 起；原 `yy.zddyr.top` 降为备用，网络失败或 5xx 时自动回退）：`GET https://yy1.zddyr.top/lx/api/?source={source}&songmid={id}&quality={quality}&…`（`SOURCE_MAP: tx→qq, mg→migu, kw→kw, kg→kg, qs→qs`；wy 无映射故传 `wy`；kg 另附 `albumId/mainHash/hash`，其余附 `name/singer/interval/albumName`）→ `code 200 + url`（403 则标记 `backendAggBlocked` 屏蔽聚合）。版本检查：`GET https://yy1.zddyr.top/lx/versionh2.php?ver={version}`。
   - 备用聚合 `zrcdy.dpdns.org`（探测 ok 200）：`GET https://zrcdy.dpdns.org/lx/api/api.php`（同主聚合参数）；版本检查同路径。主/备版本检查用 `Promise.any` 取先到者。
   - GDStudio `music-api.gdstudio.xyz`（探测 ok 200，仅 wy）：`GET https://music-api.gdstudio.xyz/api.php?use_xbridge3=true&loader_name=forest&need_sec_link=1&sec_link_scene=im&theme=light&types=url&source=netease&id={id}&br={br}` → `body.url`（hires 失败时 `br=740` 再试一次）。
   - ChKsZ `api.chksz.com`（探测 ok 200）：`GET https://api.chksz.com/api/qq_music?mid={songmid}&size={size}&type=json&apikey=…`（有密钥，值已略去）→ `code 200 + url`；`GET https://api.chksz.com/api/163_music?id={id}&level={level}&apikey=…` → `code 200 + data.url/data.picUrl`；仅当 `CHKSZ_CONFIG.apikey` 非空时启用。

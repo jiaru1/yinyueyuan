@@ -12,7 +12,7 @@
 | 后端 | 覆盖平台 | 来源 |
 |---|---|---|
 | `103.79.184.97` HYWmusic `/api/music/url` | kw/tx/wy/kg/mg/qs/bili/ytb/xm | hyw、helloworld、jiexiang |
-| `yy.zddyr.top` 星海聚合主 `/lx/api/` | tx/wy/kw/kg/mg/qs | xinghai、helloworld、jiexiang |
+| `yy1.zddyr.top` 星海聚合主 `/lx/api/`（备 `yy.zddyr.top`，v3.2.20 起） | tx/wy/kw/kg/mg/qs | xinghai、helloworld、jiexiang |
 | `zrcdy.dpdns.org` 星海聚合备 `/lx/api/api.php` | tx/wy/kw/kg/mg | xinghai、jiexiang |
 | `musicserver.haitangw.cc` `POST /v1/music/resolve-url` | kw/kg/tx/wy | helloworld、jiexiang |
 | `yinyue.haitangw.net` 海棠/长青 php 直链 | kw/kg/tx/wy/mg | changqing、qdy、jiexiang |
@@ -73,7 +73,7 @@
 | 源 | 已知 host | 原因 |
 |---|---|---|
 | fish v1.9.0 | `m-api.ceseet.me` | 仅更新地址明确，音乐接口路径/参数/响应全部加密 |
-| lx 独家 v7 | `88.lxmusic.xn--fiqs8s` | 仅域名与签名配置明确，路径/参数/响应全部加密 |
+| lx 独家 v7 | `88.lxmusic.xn--fiqs8s` | 仅域名与签名配置明确，路径/参数/响应全部加密；2026-11-22 上游已下架（v5–v7 含强制关机恶意逻辑，issue #16） |
 | sixyin v1.2.1 | 未查到具体域名 | 全部加密，仅知头注释 Cookie 机制 |
 | yuningxi v1.2.5 | 新版可读层已无 host（旧版 `api-v2.yuafeng.cn` / `ynx.de5.net` 已删） | 路径/参数/响应全部加密，仅知注册取 KEY 入口 |
 | flower v1 / grass v1 | `97.64.37.235` | URL 拼接仅推测，未验证 |
