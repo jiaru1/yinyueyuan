@@ -1,7 +1,9 @@
 # 洛雪音乐源去重合并清单（inventory）
 
-> 上游：<https://github.com/pdone/lx-music-source>，commit `65d3b23c0ba356cb3117979a53493ab9f7473c46`（2026-11-30，星海源 v3.2.18 → v3.2.20）。
-> 分析日期：2026-11-07（lx 下架一节 2026-11-23 周检补充；星海域名一节 2026-11-30 周检补充）。本地克隆：`~/workspace/lx-music-source-upstream`。
+> 上游：<https://github.com/pdone/lx-music-source>，commit `2792bff97ef92fbc8239e1a46d782f71a646ed2e`（2026-12-10，星海源 v3.2.22 → v3.2.23，自有 API 域名统一改 yy.kxwa.top）。
+> 分析日期：2026-11-07（lx 下架一节 2026-11-23 周检补充；星海域名一节 2026-11-30 周检补充；ikun/sixyin 归档与星海 v3.2.22 一节 2026-12-07 周检补充；星海 v3.2.23 换域名一节 2026-12-14 周检补充）。本地克隆：`~/workspace/lx-music-source-upstream`。
+> 2026-12-14 周检：上游自 2026-12-07 检查后新增提交 2792bff（星海 v3.2.23，旧自有 API 域名被注册局封禁，统一改单域名 yy.kxwa.top，三级回退作废；路径与令牌流程不变）；其余 16 个源无变化。合并版 v1.0.5：星海聚合改单域名 yy.kxwa.top，后端仍 47 个；v1.0.4 未单独发布，随 v1.0.5 一并推送。
+> 2026-12-07 周检：上游自 2026-11-30 检查后新增提交 9318060（星海 v3.2.22）、a7bead4（归档 ikun 与 sixyin）、042a1c4（探测脚本改动，不影响音源）；其余 16 个源的 VERSIONS 与 latest.js 哈希均未变。合并版 v1.0.4：星海聚合改为三级回退（yy1 → zrcdy → yy），拿掉 ikun 后端与旧的星海聚合备条目（zrcdy `/lx/api/api.php` 并入主后端），后端 49 → 47 个。
 > 2026-11-30 周检：上游自 2026-11-23 检查后仅新增提交 65d3b23（星海 v3.2.20）；其余 18 个源的 VERSIONS 与 latest.js 哈希均未变。合并版 v1.0.3：星海聚合主域名改为 yy1.zddyr.top，原 yy.zddyr.top 降为备用（网络失败或 5xx 时自动回退），后端仍为 49 个。
 > 2026-11-23 周检：上游自 2026-11-16 检查后仅新增提交 07dca95（下架 lx）；其余 19 个源的 VERSIONS 与 latest.js 哈希均未变。合并版 v1.0.2 仅更新上游同步记录与说明，后端无变化。
 > 本文件只做分析：**未修改任何上游文件，未建仓库，未生成合并版 js**。机器可读版见同目录 `inventory.json`（内容与本文件一致）。
@@ -120,6 +122,7 @@
 - 动作：仅 `musicUrl`。
 - 与他源重复：`api.ikunshare.com` 仅 ikun 使用；jiexiang 标注 `c.wwwweb.top` 为“取自 ikun 音源 v26”，是另一 ikun 版本的后端，不计入本源。
 - 合并结论：**可合并**，协议完全明确。
+- 2026-12-07 周检补充：上游已归档 ikun（`api.ikunshare.com` 无 DNS 解析记录，2026-12-05 本地解析与 AliDNS DoH 均为 NXDOMAIN；本次周检经 Cloudflare DoH 复核仍为 NXDOMAIN，见上游 `archive/README.md` 与 issue #19）。合并版 v1.0.4 已拿掉 ikun 后端。
 
 ### 10. jiexiang — 杰翔聚合音源 2.3.0
 
@@ -178,15 +181,17 @@
 - 动作：`musicUrl`（出现 5 次，确认）；其余未查到。更新检查：未查到（`updateAlert`/`inited` 均未检出明文，可能经解码调用）。
 - 与他源重复：无法确认。
 - 合并结论：**不可硬合并**，协议全部未提取出来。
+- 2026-12-07 周检补充：上游已归档 sixyin（官网 `www.sixyin.com` 无 DNS 解析记录，`sixyin.com` 无 A 记录；本次周检经 Cloudflare DoH 复核仍为 NXDOMAIN）。sixyin 从未纳入合并版，无影响。
 
-### 15. xinghai — 星海音乐源 v3.2.20
+### 15. xinghai — 星海音乐源 v3.2.23
 
-- 作者：万去了了 / 科学大魔王；描述：GDAPI | 聚合 | ChKSz API | 全平台支持 24bit FLAC，网易、酷狗、QQ 最高支持母带；主页 <https://zddyr.top/>。文件 `xinghai/latest.js`（另有 `3.2.20.js`），约 40KB，**可读**。
+- 作者：万去了了 / 科学大魔王；描述：GDAPI | 聚合 | ChKSz API | 全平台支持 24bit FLAC；QQ 音源部分时段不可用（会尽量维持）；主页 <https://zddyr.top/>。文件 `xinghai/latest.js`（另有 `3.2.23.js`），约 40KB，**可读**。
 - 2026-11-30 周检补充（v3.2.18 → v3.2.20）：主 API 域名由 `yy.zddyr.top` 改为 `yy1.zddyr.top`（避开部分地区 DNS 拦截），原域名降为备用；新增 `requestWithFallback`（主域名网络失败或 5xx 时对备用域名重试一次，只作用于主 API 域名请求）；令牌请求（`/lx/api/token.php`）与取链请求（`/lx/api/`）均走该回退；另新增启动域名连通性日志与更新服务失败提示。路径、SOURCE_MAP、音质、403 屏蔽逻辑不变。
+- 2026-12-14 周检补充（v3.2.22 → v3.2.23）：旧自有 API 域名 yy1.zddyr.top / zrcdy.dpdns.org / yy.zddyr.top 被注册局封禁，URL_CONFIG 三个域名统一改为单域名 `yy.kxwa.top`，API_HOSTS 去重后实际只剩一级，三级回退作废；路径（`/lx/api/`、`/lx/api/token.php`）、SOURCE_MAP、参数与响应处理不变（逐行 diff 仅域名与版本字符串）。
+- 2026-12-07 周检补充（v3.2.20 → v3.2.22）：自有 API 域名改为三级回退 `yy1.zddyr.top → zrcdy.dpdns.org`（中间层，内部转发到主站 API）`→ yy.zddyr.top`，`requestWithFallback` 按 `fallbackChain` 逐级试（触发条件仍为网络错误/无响应/5xx，只作用于主 API 域名请求）；删掉了 403 时整会话屏蔽聚合的逻辑（`backendAggBlocked`），改为按次抛错；QQ 分支在聚合无结果时附加“QQ 音乐音源部分时段不可用”提示。路径（`/lx/api/`、`/lx/api/token.php`）、SOURCE_MAP、音质映射不变。
 - 平台与音质：wy `128k/320k/flac/hires/atmos/master`；tx `128k/192k/320k/flac/hires/atmos/atmos_plus/master`；kw `128k/320k/flac/hires/atmos/master`；kg 同 kw；mg `128k/320k/flac`；qs（汽水音乐）`128k/320k/flac/spatial/hires`。kw 高音质受限：`KW_DECRYPT_PROXY.url` 为空、`allowEncryptedLossless=false`，加密无损无法解密。
 - 后端：
-  - 主聚合 `yy1.zddyr.top`（v3.2.20 起；原 `yy.zddyr.top` 降为备用，网络失败或 5xx 时自动回退）：`GET https://yy1.zddyr.top/lx/api/?source={source}&songmid={id}&quality={quality}&…`（`SOURCE_MAP: tx→qq, mg→migu, kw→kw, kg→kg, qs→qs`；wy 无映射故传 `wy`；kg 另附 `albumId/mainHash/hash`，其余附 `name/singer/interval/albumName`）→ `code 200 + url`（403 则标记 `backendAggBlocked` 屏蔽聚合）。版本检查：`GET https://yy1.zddyr.top/lx/versionh2.php?ver={version}`。
-  - 备用聚合 `zrcdy.dpdns.org`（探测 ok 200）：`GET https://zrcdy.dpdns.org/lx/api/api.php`（同主聚合参数）；版本检查同路径。主/备版本检查用 `Promise.any` 取先到者。
+  - 主聚合 `yy.kxwa.top`（v3.2.23 起单域名；此前 v3.2.22 三级回退的旧域名已被注册局封禁）：`GET https://yy.kxwa.top/lx/api/?source={source}&songmid={id}&quality={quality}&…`（`SOURCE_MAP: tx→qq, mg→migu, kw→kw, kg→kg, qs→qs`；wy 无映射故传 `wy`；kg 另附 `albumId/mainHash/hash`，其余附 `name/singer/interval/albumName`）→ `code 200 + url`（403 按次抛错，不整会话屏蔽聚合）。版本检查：`GET https://yy.kxwa.top/lx/versionh2.php?ver={version}`。
   - GDStudio `music-api.gdstudio.xyz`（探测 ok 200，仅 wy）：`GET https://music-api.gdstudio.xyz/api.php?use_xbridge3=true&loader_name=forest&need_sec_link=1&sec_link_scene=im&theme=light&types=url&source=netease&id={id}&br={br}` → `body.url`（hires 失败时 `br=740` 再试一次）。
   - ChKsZ `api.chksz.com`（探测 ok 200）：`GET https://api.chksz.com/api/qq_music?mid={songmid}&size={size}&type=json&apikey=…`（有密钥，值已略去）→ `code 200 + url`；`GET https://api.chksz.com/api/163_music?id={id}&level={level}&apikey=…` → `code 200 + data.url/data.picUrl`；仅当 `CHKSZ_CONFIG.apikey` 非空时启用。
   - 酷我本地直连 `mobi.kuwo.cn / nmobi.kuwo.cn / anymatch.kuwo.cn / m.kuwo.cn`：酷我官方 `mobi.s convert_url_with_sign` 及 `m.kuwo.cn/newh5/singles/songinfoandlrc?musicId={rid}` 取歌词封面；加密无损需解密代理（未配置，故高音质受限）。
@@ -211,8 +216,7 @@
 | 后端 host | 被哪些源共用 | 覆盖平台 | 协议明确度 | 探测（2026-11-07 根路径） | 分级 |
 |---|---|---|---|---|---|
 | `103.79.184.97`（HYWmusic 服务） | hyw（主）、helloworld、jiexiang | kw/tx/wy/mg/qs/bili/ytb/xm/kg | 明确：`GET /api/music/url` + `/api/music/info` + `/api/releases` | ok 200 | A |
-| `yy.zddyr.top`（星海聚合主） | xinghai（主）、helloworld、jiexiang | tx/wy/kw/kg/mg/qs | 明确：`GET /lx/api/?source&songmid&quality` → code 200 + url；`source` 参数值各源写法不一，需实测归一 | ok 200 | A |
-| `zrcdy.dpdns.org`（星海聚合备） | xinghai（备）、jiexiang | tx/wy/kw/kg/mg | 明确：`GET /lx/api/api.php`，同主聚合参数 | ok 200 | A |
+| `yy.kxwa.top`（星海聚合主，单域名，v3.2.23 起；原三级回退旧域名已被注册局封禁） | xinghai（主）、helloworld、jiexiang | tx/wy/kw/kg/mg/qs | 明确：`GET /lx/api/?source&songmid&quality` → code 200 + url；`source` 参数值各源写法不一，需实测归一 | 未探测（2026-12-14 换域名） | A |
 | `musicserver.haitangw.cc` | helloworld、jiexiang | kw/kg/tx/wy | 明确：`POST /v1/music/resolve-url {source, rid, level}` → `data.url` | warn 404（根路径，接口本身另有路径） | A |
 | `yinyue.haitangw.net` / `music.haitangw.cc` / `musicapi.haitangw.net`（海棠/长青系 php 直链家族） | changqing、qdy、jiexiang | kw/kg/tx/wy/mg | 明确：`GET` 各平台 php 直链 `?type=mp3&id&level` → 返回 URL 字符串本身 | ok 200 / warn 403 / warn 403 | A |
 | `175.27.166.236`（长青/念心直链裸 IP，http 明文；另有 `:8928` 酷我流媒体） | qdy、jiexiang | tx/wy/kw/kg/mg | 明确：`GET` php 直链 → 返回 URL 字符串本身；`:8928/kwstream` 返回二进制音频流 | warn 403 | A（注意 http 明文） |
@@ -221,7 +225,7 @@
 | `api.music.lerd.dpdns.org`（聚合API） | juhe（主）、jiexiang | tx/wy/kw/kg/mg | 明确：先 `GET /init.conf` 取 sources 与 update，再 `POST /{source}` JSON → code 200→`data.url` / 303 二次校验 | ok 200 | A |
 | `music-dl.sayqz.com` | huanyin、qdy（星海备，qdy 内未编入链） | tx/kw/wy | 明确：`GET /api/?source={qq\|kuwo\|netease}&id&type=url&br` → 返回 URL（直接当播放地址） | failed（连接被断开，单次探测） | A |
 | `music-api.gdstudio.xyz`（GDStudio） | xinghai、jiexiang、qdy | wy/tx/kw/kg/mg | 明确：`GET /api.php?use_xbridge3…&types=url&source={netease\|tencent\|kuwo\|kugou\|migu\|qq}&id&br` → `body.url` | ok 200 | A |
-| `api.ikunshare.com`（ikun） | 仅 ikun | kw/wy/git | 明确：`GET /url?source&songId&quality`；`GET /script/lxmusic` 查更新 | failed（连接被断开，单次探测） | A |
+| `api.ikunshare.com`（ikun，已归档） | 仅 ikun | kw/wy/git | 明确：`GET /url?source&songId&quality`；`GET /script/lxmusic` 查更新；2026-12-05 上游归档：域名无 DNS 解析记录（NXDOMAIN），合并版 v1.0.4 已拿掉该后端 | failed（连接被断开，单次探测） | A（已失效） |
 | `c.wwwweb.top` | helloworld、jiexiang | wy | 明确：`POST /music/url {source: wy, musicId, quality}` → code 200 + url | ok 200 | A |
 | `tang.api.s01s.cn` | helloworld、jiexiang | tx | 明确：`GET /music_open_api.php?mid` → `song_play_url_*` 按音质取字段 | ok 200 | A |
 | `api.xcvts.cn` | huanyin、jiexiang、qdy | mg（明确）、tx（未展开） | 咪咕明确：`GET /api/music/migu?gm&n&num&type=json` → code 200 + `music_url`（huanyin）/`musicInfo`（qdy，字段名有出入，需核实）；QQ 端点 `/api/music/qq?apiKey=…` 未展开 | ok 200 | A（咪咕）/ B（QQ） |
@@ -238,7 +242,7 @@
 | 其余 jiexiang 独占小后端（柳云 `api.liuyunidc.cn`、317ak `api.317ak.cn`、nki `api.nki.pw`、笒鬼鬼 `api.cenguigui.cn`、bugpk `api.bugpk.com`、toubiec `wyapi.toubiec.cn`、yunmge `api.yunmge.com`、ygking `api.ygking.cn`、cyapi `cyapi.top`、收集聚合、QQ越权、残像、`api.canxiang.cn`、`api.xinghai-backend.cn`、`api.xinghai.com`、`cp.chksz.top`、`gc.kxwa.top`） | 仅 jiexiang | tx/wy/kw/kg/mg | 未逐条展开：清单只记录 host 与后端名，需逐个核实协议后才能纳入 | 见附录 | B |
 | `m-api.ceseet.me`（fish 服务） | 仅 fish | kw/tx/wy/mg/kg | 仅更新地址明确（`GET /version.json` + SCRIPT_MD5）；音乐接口协议全部加密，未查到 | ok 200 | C |
 | `api-v2.yuafeng.cn` / `ynx.de5.net`（玉宁熙服务） | yuningxi、jiexiang（玉宁熙后端） | tx/wy/kw/kg/mg | 全部加密未查到；仅知注册入口 `api-v2.yuafeng.cn`（免费取 KEY）与备用地址 `ynx.de5.net/API/lx-ynx.php?APIKEY=…` | failed（超时/断开，单次探测） | C |
-| `sixyin.com`（推测） | 仅 sixyin | 未查到 | 全部加密未查到；仅知头注释 Cookie 机制（`@netease`/`@tencent`，值为空，需用户填） | —（无确切 host 可探） | C |
+| `sixyin.com`（推测；源已归档） | 仅 sixyin | 未查到 | 全部加密未查到；仅知头注释 Cookie 机制（`@netease`/`@tencent`，值为空，需用户填）；2026-12-05 上游归档：官网无 DNS 解析记录 | —（无确切 host 可探） | C |
 | `97.64.37.235` + `registry.npmjs.org`（推测） | flower、grass | kw/wy/tx/kg/mg（flower，据碎片推测）；grass 仅 kw 可确认 | URL 拼接仅推测（IP 直连 + npm 镜像碎片 + `/flower/v1`|`/grass/v1`、`/url/`、`-info/latest`），未验证 | warn 403（IP）；`mirror.com` 为碎片误判，探测超时，不可作为真实主机 | C |
 | 官方平台直连域名（`music.163.com` / `interface3.music.163.com`、`u.y.qq.com` / `y.qq.com` / `isure.stream.qqmusic.qq.com` / `dl.stream.qqmusic.qq.com`、`mobi.kuwo.cn` / `nmobi.kuwo.cn` / `m.kuwo.cn` / `anymatch.kuwo.cn`、`wwwapi.kugou.com` / `www.kugou.com`、`app.c.nf.migu.cn` / `music.migu.cn`） | jiexiang（官方接口后端）、xinghai（酷我本地直连）、helloworld（酷我 nmobi） | tx/wy/kw/kg/mg | 平台原生协议，需 Cookie/签名/设备参数；合并时不建议硬合并，单列说明 | 见附录（多为 warn 403/404，系官方接口根路径的正常表现） | B/C |
 | `api.huibq.com` | 仅 qdy（Huibq 后端） | wy/tx/kw/kg/mg | 与 huibq 源同构，但 key 为占位符，未配置，实际不可用；**合并时排除** | failed（连接被断开） | 排除 |
@@ -247,7 +251,7 @@
 
 ### Tier A：协议已明确、可直接写进合并版 fallback 路由（也就是可用于写混淆版合并源的后端）
 
-`103.79.184.97`（HYWmusic `/api/music/url` + `/api/music/info` + `/api/releases`）、`yy.zddyr.top` + `zrcdy.dpdns.org`（星海聚合 `/lx/api/`，主备）、`musicserver.haitangw.cc`（`POST /v1/music/resolve-url`）、海棠/长青/念心 php 直链家族（`yinyue.haitangw.net`、`music.haitangw.cc`、`musicapi.haitangw.net`、`music.nxinxz.com`、`175.27.166.236`）、`lxmusicapi.onrender.com`（Huibq `/url/{source}/{id}/{quality}`）、`api.music.lerd.dpdns.org`（聚合API：`init.conf` + `POST /{source}`）、`music-dl.sayqz.com`（直返 URL 字符串）、`music-api.gdstudio.xyz`（GDStudio `/api.php`）、`api.ikunshare.com`（ikun `/url`）、`c.wwwweb.top`（`POST /music/url`）、`tang.api.s01s.cn`（QQ `music_open_api.php`）、`api.xcvts.cn`（咪咕；QQ 端点除外）、`oiapi.net`（溯音四平台）、`api.vsaa.cn` + `proxy.qishui.vsaa.cn`（汽水VIP search/song/lyric）、`api.lingchuan.com`（聆川 `/v1/url`）、`mcp.nianxinxz.com`（`wy.php`）、`a.aa.cab`（QQ 关键词搜索）、`mobi.kuwo.cn`/`nmobi.kuwo.cn`（酷我官方 `convert_url_with_sign`，有限）。
+`103.79.184.97`（HYWmusic `/api/music/url` + `/api/music/info` + `/api/releases`）、`yy1.zddyr.top` + `zrcdy.dpdns.org` + `yy.zddyr.top`（星海聚合 `/lx/api/`，三级回退）、`musicserver.haitangw.cc`（`POST /v1/music/resolve-url`）、海棠/长青/念心 php 直链家族（`yinyue.haitangw.net`、`music.haitangw.cc`、`musicapi.haitangw.net`、`music.nxinxz.com`、`175.27.166.236`）、`lxmusicapi.onrender.com`（Huibq `/url/{source}/{id}/{quality}`）、`api.music.lerd.dpdns.org`（聚合API：`init.conf` + `POST /{source}`）、`music-dl.sayqz.com`（直返 URL 字符串）、`music-api.gdstudio.xyz`（GDStudio `/api.php`）、`c.wwwweb.top`（`POST /music/url`）、`tang.api.s01s.cn`（QQ `music_open_api.php`）、`api.xcvts.cn`（咪咕；QQ 端点除外）、`oiapi.net`（溯音四平台）、`api.vsaa.cn` + `proxy.qishui.vsaa.cn`（汽水VIP search/song/lyric）、`api.lingchuan.com`（聆川 `/v1/url`）、`mcp.nianxinxz.com`（`wy.php`）、`a.aa.cab`（QQ 关键词搜索）、`mobi.kuwo.cn`/`nmobi.kuwo.cn`（酷我官方 `convert_url_with_sign`，有限）。
 
 **哪些后端协议已明确、可用于写混淆版合并源：就是上面 Tier A 这一组。** 混淆版与可读版同源，只是编码形态不同——能写进可读版的才能写进混淆版；Tier C 的后端因协议本身未提取出来，混淆也变不出来。
 
