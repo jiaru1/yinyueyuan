@@ -1,7 +1,7 @@
 /*!
  * @name 音乐源
- * @description 由 pdone/lx-music-source 19 个音源按后端去重合并，仅含协议已明确的后端
- * @version 1.0.3
+ * @description 由 pdone/lx-music-source 17 个音源按后端去重合并，仅含协议已明确的后端
+ * @version 1.0.5
  * @author jiaru1（合并整理）
  * @repository https://github.com/pdone/lx-music-source（上游）
  * @preserve
@@ -16,8 +16,12 @@
  * - HYW / Huibq / 溯音 QQ / 317ak / 残像的密钥均为上游公开共享密钥，失效可自行替换，
  *   详见各后端注释与 BUILD_NOTES.md。
  * - 星海聚合的令牌由服务端签发（先调 /lx/api/token.php 取 token），本地自签写法已失效。
- * - 星海聚合主域名 2026-11-30 起为 yy1.zddyr.top（上游星海 v3.2.20），原 yy.zddyr.top
- *   降为备用：令牌与取链请求在主域名网络失败或 5xx 时自动回退到备用域名重试一次。
+ * - 星海聚合域名：v3.2.20 起主域名 yy1.zddyr.top、v3.2.22 起三级回退
+ *   （yy1 → zrcdy.dpdns.org → yy.zddyr.top）；2026-12-07 上游星海 v3.2.23 起旧域名
+ *   被注册局封禁，自有 API 统一改为 yy.kxwa.top 单域名（令牌与取链均走新域名），
+ *   三级回退作废。
+ * - 2026-12-05 上游归档 ikun 与 sixyin（自有域名均无 DNS 解析记录，见上游 issue #19）：
+ *   ikun 后端（api.ikunshare.com）已从合并版拿掉；sixyin 从未纳入合并版，无影响。
  * - 音质归一化：flac24bit 与 24bit 统一写 flac24bit；某后端不支持某音质时
  *   该后端跳过该音质，不硬传、不降级透传。
  * - 2026-11-22 上游下架 lx 独家音源（其 v5–v7 在具备 Node require 的宿主中
@@ -124,19 +128,22 @@ const httpFetch = (url, options = {}) => new Promise((resolve, reject) => {
   })
 })
 
-// 上游 requestWithFallback（xinghai v3.2.20）的等价写法：主 URL 网络失败
-// （httpFetch 抛错）或响应 5xx 时，对备用 URL 重试一次；其他状态码直接返回主 URL 的响应。
-const httpFetchWithFallback = async (primaryUrl, fallbackUrl, options) => {
-  try {
-    const res = await httpFetch(primaryUrl, options)
-    if (fallbackUrl && res.statusCode !== undefined && res.statusCode >= 500) {
-      return httpFetch(fallbackUrl, options)
+// 上游 requestWithFallback（xinghai v3.2.23）的等价写法：按 URL 列表顺序试，
+// 某级网络失败（httpFetch 抛错）或响应 5xx 时试下一级；其他状态码直接返回该级响应。
+// 只作用于星海主 API 域名的请求，第三方接口（GD / ChkSz）不受影响。
+const httpFetchWithFallbackChain = async (urls, options) => {
+  let lastErr = null
+  for (let i = 0; i < urls.length; i++) {
+    try {
+      const res = await httpFetch(urls[i], options)
+      if (res.statusCode !== undefined && res.statusCode >= 500 && i + 1 < urls.length) continue
+      return res
+    } catch (e) {
+      lastErr = e
+      if (i + 1 >= urls.length) throw e
     }
-    return res
-  } catch (e) {
-    if (!fallbackUrl) throw e
-    return httpFetch(fallbackUrl, options)
   }
+  throw lastErr || new Error('全部备用地址失败')
 }
 
 const httpGetJson = async (url, headers) => {
@@ -314,11 +321,13 @@ const parseMessageSongInfo = (message) => {
 
 // ---------- 星海聚合服务器令牌 ----------
 
-// xinghai v3.2.18（xinghai/latest.js L188-260）：令牌只能由服务器签发，
-// GET https://yy1.zddyr.top/lx/api/token.php?device_id={deviceId} → data.token；
+// xinghai v3.2.18 起（xinghai/latest.js）：令牌只能由服务器签发，
+// GET https://yy.kxwa.top/lx/api/token.php?device_id={deviceId} → data.token；
 // 本地自签 base64 令牌自 2026-11 起服务端一律按 403 处理，旧写法已失效。
-// v3.2.20 起主域名改为 yy1.zddyr.top（避开部分地区 DNS 拦截），原 yy.zddyr.top
-// 为备用；令牌请求本身也走主备回退（上游 fetchServerToken 用 requestWithFallback）。
+// v3.2.23 起旧域名被注册局封禁，自有 API 统一走 yy.kxwa.top 单域名，
+// 原三级回退（yy1.zddyr.top → zrcdy.dpdns.org → yy.zddyr.top）作废；
+// 令牌请求与取链请求均走新域名（上游 fetchServerToken 用 requestWithFallback，
+// 回退列表去重后只剩 yy.kxwa.top 一级）。
 // token 有效期 5 分钟，本地 4 分钟换新；响应体 auth.tk_mismatch /
 // device_id 'untrusted-token' / tk_error 时刷新一次重试。拿不到令牌不发请求。
 // deviceId 生成方式与旧版相同（xinghai/latest.js L171）。
@@ -341,10 +350,9 @@ const fetchXinghaiServerToken = async () => {
     return typeof tk === 'string' ? tk : ''
   }
   try {
-    const res = await httpFetchWithFallback(
-      'https://yy1.zddyr.top/lx/api/token.php?device_id=' + deviceId,
-      'https://yy.zddyr.top/lx/api/token.php?device_id=' + deviceId,
-      { method: 'GET', headers })
+    const res = await httpFetchWithFallbackChain([
+      'https://yy.kxwa.top/lx/api/token.php?device_id=' + deviceId,
+    ], { method: 'GET', headers })
     return takeToken(res)
   } catch (e) {
     return ''
@@ -460,21 +468,23 @@ const makeHaitangResolve = (host) => async (source, musicInfo, quality) => {
 const haitangResolveUrl = makeHaitangResolve('musicserver.haitangw.cc')
 const haitangResolveQtUrl = makeHaitangResolve('qt.haitangw.net')
 
-// ---------- 后端：星海聚合（yy1.zddyr.top 主 / yy.zddyr.top 备 / zrcdy.dpdns.org 备） ----------
+// ---------- 后端：星海聚合（yy.kxwa.top 单域名，v3.2.23 起） ----------
 
-// xinghai v3.2.20：URL_CONFIG（主 yy1.zddyr.top、备 yy.zddyr.top、路径 /lx/api/）、
-// SOURCE_MAP L72（tx→qq、mg→migu，kw/kg/qs 原值，wy 传 wy）、getUrlFromBackend L362-（
-// kg 附 songmid/albumId/mainHash，其余附 name/singer/songmid/interval/albumName/quality；
-// code 200 + url，403 屏蔽聚合）。
-// 主备回退照抄上游 requestWithFallback：主域名网络失败或 5xx 时对备用域名重试一次，
-// 只作用于星海主域名请求；zrcdy 备域名仍为独立的链内后端（见下）。
-// 备域名路径按 jiexiang 咪咕备后端写法为 /lx/api/api.php（jiexiang/latest.js L1878-1890），
-// 不是 /lx/api/，见 BUILD_NOTES.md。
-// 注意：xinghai v3.2.18 已删除备域名引用，备条目失去上游佐证；此处仍保留，
-// 令牌复用主域名签发的 token（是否被备域名接受未经验证，失败时链内跳过）。
+// xinghai v3.2.23：URL_CONFIG（自有 API 统一 yy.kxwa.top 单域名，旧域名
+// yy1.zddyr.top / zrcdy.dpdns.org / yy.zddyr.top 被注册局封禁、原三级回退作废；
+// 路径 /lx/api/ 不变）、SOURCE_MAP（tx→qq、mg→migu，kw/kg/qs 原值，wy 传 wy）、
+// getUrlFromBackend（kg 附 songmid/albumId/mainHash，其余附
+// name/singer/songmid/interval/albumName/quality；code 200 + url）。
+// 上游 requestWithFallback 的回退列表去重后只剩 yy.kxwa.top 一级；令牌请求与
+// 取链请求均走新域名，第三方接口（GD / ChkSz）不受影响。
+// v3.2.22 删掉了 403 时整会话屏蔽聚合的逻辑（backendAggBlocked）；合并版此前也
+// 从未实现该屏蔽，一直是按次抛 403，与新版上游一致，无需改动。
+// 旧的独立备条目（zrcdy.dpdns.org /lx/api/api.php）已于 v1.0.4 并入本后端并删除，
+// 见 BUILD_NOTES.md；zrcdy 域名本身亦已随 v3.2.23 封禁作废。
 // qs 分支另取 data.url（附 data.key）或 data.source_url（xinghai/latest.js qs 分支）。
 const XINGHAI_SOURCE_MAP = { tx: 'qq', mg: 'migu', kw: 'kw', kg: 'kg', qs: 'qs' }
-const makeXinghaiAgg = (host, path, fallbackHost) => async (source, musicInfo, quality) => {
+const XINGHAI_API_HOSTS = ['yy.kxwa.top']
+const makeXinghaiAgg = (hosts, path) => async (source, musicInfo, quality) => {
   const backendSource = XINGHAI_SOURCE_MAP[source] || source
   const params = {}
   if (backendSource === 'kg') {
@@ -503,9 +513,8 @@ const makeXinghaiAgg = (host, path, fallbackHost) => async (source, musicInfo, q
       'X-Token': tk,
       'X-Client': 'YYMusicSource/v1.0.0 (Android)',
     }
-    const url = 'https://' + host + path + '?' + query
-    if (!fallbackHost) return httpFetch(url, { method: 'GET', headers })
-    return httpFetchWithFallback(url, 'https://' + fallbackHost + path + '?' + query, { method: 'GET', headers })
+    const urls = hosts.map((h) => 'https://' + h + path + '?' + query)
+    return httpFetchWithFallbackChain(urls, { method: 'GET', headers })
   }
   let res = await doFetch(token)
   if (xinghaiTokenStale(res.body)) {
@@ -536,8 +545,7 @@ const makeXinghaiAgg = (host, path, fallbackHost) => async (source, musicInfo, q
   }
   throw new Error('星海聚合：' + ((body && body.msg) || '无数据'))
 }
-const xinghaiAggUrl = makeXinghaiAgg('yy1.zddyr.top', '/lx/api/', 'yy.zddyr.top')
-const xinghaiAggBackupUrl = makeXinghaiAgg('zrcdy.dpdns.org', '/lx/api/api.php')
+const xinghaiAggUrl = makeXinghaiAgg(XINGHAI_API_HOSTS, '/lx/api/')
 
 // ---------- 后端：GDStudio（music-api.gdstudio.xyz） ----------
 
@@ -649,36 +657,6 @@ const sayqzUrl = async (source, musicInfo, quality) => {
   return 'https://music-dl.sayqz.com/api/?source=' + platform
     + '&id=' + encodeURIComponent(String(songId))
     + '&type=url&br=' + encodeURIComponent(quality)
-}
-
-// ---------- 后端：ikun（api.ikunshare.com） ----------
-
-// ikun/latest.js L10-11（API_URL、空 API_KEY）、L30-78：
-// GET /url?source=&songId=&quality=，songId = hash ?? songmid，follow_max 5；
-// code 200→url；403 鉴权失败；500→message；429 请求过速。仅 kw/wy。
-const ikunUrl = async (source, musicInfo, quality) => {
-  if (source !== 'kw' && source !== 'wy') throw new Error('ikun 不支持 ' + source)
-  const songId = musicInfo.hash ?? musicInfo.songmid
-  if (!songId) throw new Error('ikun 缺少 hash/songmid')
-  const body = await httpGetJson(
-    'https://api.ikunshare.com/url?source=' + source
-    + '&songId=' + encodeURIComponent(String(songId))
-    + '&quality=' + encodeURIComponent(quality),
-    {
-      'Content-Type': 'application/json',
-      'User-Agent': env ? 'lx-music-' + env + '/' + version : 'lx-music-request/' + version,
-      'X-Request-Key': '',
-    })
-  if (!body || isNaN(Number(body.code))) throw new Error('ikun 返回无效')
-  switch (Number(body.code)) {
-    case 200:
-      if (body.url) return body.url
-      throw new Error('ikun 返回空 URL')
-    case 403: throw new Error('ikun Key失效/鉴权失败')
-    case 500: throw new Error('ikun 获取URL失败, ' + (body.message || '未知错误'))
-    case 429: throw new Error('ikun 请求过速')
-    default: throw new Error(body.message || 'ikun 未知错误')
-  }
 }
 
 // ---------- 后端：聆川（api.lingchuan.com） ----------
@@ -1345,7 +1323,7 @@ const cenguiguiUrl = async (source, musicInfo, quality) => {
 // xinglan/latest.js L770-789 getXinghai（_u 解码后）：
 // GET /lx/api/?source={kw|kg|migu}&name={歌名 歌手}&songmid=&quality= → code 200 + url；
 // quality：128k→128kmp3、320k→320kmp3、flac→flac、flac24bit→hires。
-// 与星海聚合（主 yy1.zddyr.top / 备 yy.zddyr.top）不是同一 host，按去重规则单列。
+// 与星海聚合（yy.kxwa.top）不是同一 host，按去重规则单列。
 const XINGHAI_API_SOURCE_MAP = { kw: 'kw', kg: 'kg', mg: 'migu' }
 const XINGHAI_API_QUALITY = { '128k': '128kmp3', '320k': '320kmp3', flac: 'flac', flac24bit: 'hires' }
 const xinghaiApiUrl = async (source, musicInfo, quality) => {
@@ -1559,13 +1537,11 @@ const BACKENDS = {
   haitangResolve: { name: '海棠resolve-url', run: haitangResolveUrl },
   haitangResolveQt: { name: '海棠resolve-url-qt', run: haitangResolveQtUrl },
   xinghaiAgg: { name: '星海聚合主', run: xinghaiAggUrl },
-  xinghaiAggBackup: { name: '星海聚合备', run: xinghaiAggBackupUrl },
   xinghaiApi: { name: '星海api.xinghai.com', run: xinghaiApiUrl },
   gd: { name: 'GDStudio', run: gdStudioUrl },
   huibq: { name: 'Huibq', run: huibqUrl },
   lerd: { name: '聚合API', run: lerdUrl },
   sayqz: { name: 'sayqz直链', run: sayqzUrl },
-  ikun: { name: 'ikun', run: ikunUrl },
   lingchuan: { name: '聆川', run: lingchuanUrl },
   wwwweb: { name: 'wwwweb', run: wwwwebUrl },
   tang: { name: 'tang', run: tangUrl },
@@ -1609,25 +1585,25 @@ const BACKENDS = {
 // 新后端一律插在直链模板之前（直链直接返回 URL 字符串，排在其后的后端永远跑不到）；
 // 无音质参数的酷狗官方两接口只挂 kg 链末尾（直链之前）作兜底。
 const CHAINS = {
-  kw: ['hyw', 'haitangResolve', 'haitangResolveQt', 'xinghaiAgg', 'xinghaiAggBackup', 'xinghaiApi',
-    'gd', 'sayqz', 'huibq', 'lingchuan', 'ikun', 'wwwweb', 'kuwoOfficial', 'kuwoMobile',
+  kw: ['hyw', 'haitangResolve', 'haitangResolveQt', 'xinghaiAgg', 'xinghaiApi',
+    'gd', 'sayqz', 'huibq', 'lingchuan', 'wwwweb', 'kuwoOfficial', 'kuwoMobile',
     'oiapiKuwo', 'ffapi',
     'directYinyue', 'directHaitangNet', 'directNianxin', 'kwstream'],
-  kg: ['hyw', 'haitangResolve', 'haitangResolveQt', 'xinghaiAgg', 'xinghaiAggBackup', 'xinghaiApi',
+  kg: ['hyw', 'haitangResolve', 'haitangResolveQt', 'xinghaiAgg', 'xinghaiApi',
     'huibq', 'lingchuan', 'wwwweb', 'ffapi', 'nianxinKg', 'kgMobile', 'kgWebApi',
     'directYinyue', 'directHaitangCc', 'directNianxin'],
-  tx: ['hyw', 'haitangResolve', 'haitangResolveQt', 'xinghaiAgg', 'xinghaiAggBackup', 'gd', 'sayqz',
+  tx: ['hyw', 'haitangResolve', 'haitangResolveQt', 'xinghaiAgg', 'gd', 'sayqz',
     'huibq', 'lingchuan', 'luoyue', 'ak317', 'ygking', 'fishApi', 'ffapi', 'xunhuisi', 'lzm',
     'tang', 'oiapiQQ', 'aaCab',
     'directYinyue', 'direct175', 'directNianxin'],
-  wy: ['hyw', 'wwwweb', 'haitangResolve', 'haitangResolveQt', 'xinghaiAgg', 'xinghaiAggBackup',
-    'gd', 'huibq', 'lingchuan', 'ikun', 'oiapi163', 'chksz', 'canxiang', 'cenguigui',
+  wy: ['hyw', 'wwwweb', 'haitangResolve', 'haitangResolveQt', 'xinghaiAgg',
+    'gd', 'huibq', 'lingchuan', 'oiapi163', 'chksz', 'canxiang', 'cenguigui',
     'yutang', 'kangqi', 'qjqq', 'lzm', 'fishApi', 'ffapi', 'mcp',
     'directYinyue', 'direct175', 'directNianxin', 'neteaseFree'],
-  mg: ['hyw', 'xinghaiAgg', 'xinghaiAggBackup', 'xinghaiApi', 'gd', 'huibq', 'lingchuan',
+  mg: ['hyw', 'xinghaiAgg', 'xinghaiApi', 'gd', 'huibq', 'lingchuan',
     'miguDirect', 'miguApi', 'ffapi', 'xcvtsMigu', 'oiapiMigu',
     'directYinyue', 'directHaitangCc', 'directNianxin'],
-  qs: ['hyw', 'xinghaiAgg', 'xinghaiAggBackup', 'qishuiH5'],
+  qs: ['hyw', 'xinghaiAgg', 'qishuiH5'],
 }
 
 // ---------- 核心：顺序 fallback ----------
